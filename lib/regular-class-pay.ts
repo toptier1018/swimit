@@ -4,7 +4,6 @@
  * - 결제 승인 후 「스윔잇 수강자」시트(스프레드시트: 스윔잇 특강 수강자)에 업로드
  */
 import "server-only";
-import { randomUUID } from "crypto";
 import {
   appendRowToGoogleSheet,
   getSheetOrderNumbers,
@@ -111,10 +110,14 @@ export function validateRegularClassEnrollment(
   };
 }
 
+/** 시트 신청번호 = 토스 orderId = 화면 주문번호 (동일 WC-REG-…) */
 export function createRegularClassOrderIds() {
-  const tossOrderId = `REG-${randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
   const orderNumber = `WC-REG-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-  return { tossOrderId, orderNumber };
+  return { tossOrderId: orderNumber, orderNumber };
+}
+
+export function isRegularClassOrderId(orderId: string): boolean {
+  return /^WC-REG-\d+-\d+$/.test(String(orderId || "").trim());
 }
 
 async function confirmTossPayment(params: {
@@ -234,7 +237,7 @@ export async function confirmRegularClassPayment(input: {
     paymentKeyPrefix: paymentKey ? `${paymentKey.slice(0, 10)}…` : "",
   });
 
-  if (!paymentKey || !tossOrderId.startsWith("REG-")) {
+  if (!paymentKey || !isRegularClassOrderId(tossOrderId)) {
     return {
       success: false,
       error: "결제 정보가 올바르지 않습니다.",
@@ -247,9 +250,17 @@ export async function confirmRegularClassPayment(input: {
     return { success: false, error: validated.error, code: "INVALID_FORM" };
   }
 
-  const orderNumber =
-    validated.data.orderNumber ||
-    `WC-REG-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+  // 시트 신청번호 = 토스 orderId (WC-REG-…)
+  const orderNumber = tossOrderId;
+  if (
+    validated.data.orderNumber &&
+    validated.data.orderNumber !== orderNumber
+  ) {
+    console.warn("[정규반결제] enrollment 주문번호 불일치 — 토스 orderId 사용:", {
+      enrollmentOrder: validated.data.orderNumber,
+      tossOrderId,
+    });
+  }
 
   const confirm = await confirmTossPayment({
     paymentKey,
@@ -291,7 +302,7 @@ export async function confirmRegularClassPayment(input: {
     날짜: "",
     특강지역: REGULAR_CLASS_REGION,
     예약상태: "결제완료",
-    링크: `regular-pay:${tossOrderId}`,
+    링크: `regular-pay:${orderNumber}`,
     유입경로: "regular-pay",
     source: "regular-pay",
   });

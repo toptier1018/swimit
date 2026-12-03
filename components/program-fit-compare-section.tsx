@@ -73,8 +73,7 @@ export function ProgramFitCompareSection({
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
             <li>· 영법별 단계별 드릴 훈련</li>
             <li>· 코치 1명당 최대 14명</li>
-            <li>· 약 1,500m 목표 · 1회 50,000원</li>
-            <li>· 2027년 1월 · 자유형 훈련반만 운영</li>
+            <li>· 약 1,500m 목표</li>
           </ul>
           <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs leading-5 text-gray-700">
             <p className="font-semibold text-gray-900">참가 기준</p>

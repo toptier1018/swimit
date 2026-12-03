@@ -72,11 +72,12 @@ export function ProgramFitCompareSection({
             저항제로 훈련반
           </p>
           <p className="mt-1 break-keep text-[15px] font-bold text-gray-950 sm:text-base">
-            배운 동작을 반복해서 익히고 싶다면
+            한 가지 영법을 깊이 있게 훈련하고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 고급·연수반·교정 특강 2회 이상 수강자</li>
-            <li>· 코치 입수 및 단계별 드릴·반복 훈련</li>
+            <li>· 한 가지 영법 120분 집중 훈련</li>
+            <li>· 코치 직접 입수 및 단계별 드릴 지도</li>
+            <li>· 올바른 수영 감각을 익히는 반복 훈련</li>
             <li>· 코치 1명당 최대 14명</li>
           </ul>
           <Button
@@ -94,22 +95,42 @@ export function ProgramFitCompareSection({
         </div>
       </div>
 
+      <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50/40 px-3.5 py-3.5">
+        <p className="text-sm font-bold text-gray-950">훈련반 추천 대상</p>
+        <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">
+          <li>
+            · 평소 수영 강습에서 부족했던 드릴을
+            <br className="sm:hidden" />
+            집중적으로 연습하고 싶은 분
+          </li>
+          <li>· 더 편하고 효율적으로 수영하고 싶은 분</li>
+          <li>· 특강에서 배운 동작을 몸에 익히고 싶은 분</li>
+        </ul>
+      </div>
+
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
         <p className="text-sm font-bold text-gray-950">훈련반 참가 기준</p>
         <p className="break-keep text-sm leading-6 text-gray-700">
-          고급·연수반 또는 교정 특강 2회 이상 수강자
-          <br />
-          신청 영법의 기본 동작으로
+          신청 영법의 기본 동작이 가능하고
           <br />
           반복 훈련에 참여할 수 있는 분
+        </p>
+        <p className="break-keep text-xs leading-5 text-slate-600">
+          ※ 기존 특강 수강 여부와 관계없이 참여 가능합니다.
         </p>
         <p className="break-keep text-xs leading-5 text-slate-600">
           ※ 약 1,500m는 수업 목표 거리이며,
           <br />
           쉬지 않고 완주해야 하는 기준은 아닙니다.
         </p>
-        <p className="break-keep text-xs font-semibold leading-5 text-blue-800">
-          매달 훈련 영법이 달라집니다. 예) 1월 자유형 2월 접영 3월 평영
+      </div>
+
+      <div className="space-y-1 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+        <p className="break-keep text-sm font-semibold leading-6 text-blue-800">
+          매달 한 가지 영법을 집중적으로 훈련합니다.
+        </p>
+        <p className="break-keep text-xs leading-5 text-slate-600">
+          예) 1월 자유형 · 2월 접영 · 3월 평영
         </p>
       </div>
     </section>

@@ -612,7 +612,7 @@ const TrainingSpecialBlock = ({
             {offer.badgeEn || "TRAINING"}
           </span>
           <span className="text-[11px] font-semibold text-gray-500">
-            · 교정반 2회 이상·고급·연수반
+            · 한 가지 영법 120분 집중
           </span>
         </div>
         {badge ? (
@@ -626,7 +626,7 @@ const TrainingSpecialBlock = ({
           (option?.name || TRAINING_CLASS_NAME)}
       </p>
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
-        교정반 2회 이상·고급·연수반
+        코치 직접 입수 · 단계별 드릴 지도
       </p>
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
         코치 1명당 최대 {offer.capacity || TRAINING_CAPACITY}명
@@ -7840,10 +7840,10 @@ export default function SwimmingClassPage() {
                                           {option?.name || TRAINING_CLASS_NAME}
                                         </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          교정반 2회 이상·고급·연수반
+                                          한 가지 영법 120분 집중 훈련
                                         </div>
                                         <div className="mt-1 text-sm leading-5 text-gray-600">
-                                          코치 1명당 최대{" "}
+                                          코치 직접 입수 · 코치 1명당 최대{" "}
                                           {addon.capacity || TRAINING_CAPACITY}명
                                         </div>
                                         <div className="mt-2">

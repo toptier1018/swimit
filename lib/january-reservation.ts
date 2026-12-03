@@ -4,9 +4,13 @@ import {
   getClassScheduleLabel,
   isDiagnosisEnrollmentKey,
   isStartTurnEnrollmentKey,
+  isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  TRAINING_PRICE,
+  TRAINING_SHEET_LABEL,
 } from "./class-schedule-data";
+import { assertDiagnosisNewBookingAllowed } from "./diagnosis-cutoff";
 
 /**
  * 1월 사전등록 → 할인 결제
@@ -82,11 +86,20 @@ export function isJanuaryDiscountEligibleClass(className: string): boolean {
   }
 
   if (isDiagnosisEnrollmentKey(name) || /진단/.test(name)) {
+    // 2027-01 이후 진단 신규 종료 — 할인 대상에서도 제외
+    if (assertDiagnosisNewBookingAllowed(name).ok === false) {
+      console.log("[1월사전등록] 진단 신규 종료 — 할인 제외:", name);
+      return false;
+    }
     console.log("[1월사전등록] 진단 클래스 할인 대상:", name);
     return true;
   }
   if (isStartTurnEnrollmentKey(name)) {
     console.log("[1월사전등록] 스타트 클래스 할인 대상:", name);
+    return true;
+  }
+  if (isTrainingEnrollmentKey(name)) {
+    console.log("[1월사전등록] 훈련반 할인 대상:", name);
     return true;
   }
   if (/^\[[^\]]+\]\s+\d+부\s*특강\s+(자유형|평영|접영)$/.test(name)) {
@@ -107,6 +120,9 @@ function resolveJanuaryBaseAmount(className: string): number | null {
   const name = String(className || "").trim();
   if (isDiagnosisEnrollmentKey(name) || /진단/.test(name)) {
     return JANUARY_DIAGNOSIS_BASE_AMOUNT;
+  }
+  if (isTrainingEnrollmentKey(name)) {
+    return TRAINING_PRICE;
   }
   if (isStartTurnEnrollmentKey(name)) {
     return JANUARY_SPECIAL_BASE_AMOUNT;
@@ -201,10 +217,17 @@ export function resolveJanuaryReservation(
   let sheetClass = "";
 
   if (isDiagnosisEnrollmentKey(classKey) || /진단/.test(classKey)) {
+    if (!assertDiagnosisNewBookingAllowed(classKey).ok) {
+      console.warn("[1월사전등록] 진단 신규 종료 — 사전등록 거절:", classKey);
+      return null;
+    }
     if (!classKey.includes(`[${label}]`) || !/진단/.test(classKey)) {
       return null;
     }
     sheetClass = "진단";
+  } else if (isTrainingEnrollmentKey(classKey)) {
+    if (!classKey.includes(`[${label}]`)) return null;
+    sheetClass = TRAINING_SHEET_LABEL;
   } else if (isStartTurnEnrollmentKey(classKey)) {
     sheetClass = "스타트";
   } else {

@@ -8,6 +8,7 @@ import {
   isResistanceDiagnosisProduct,
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 /**
  * 특강 카드결제 주문 생성
@@ -51,6 +52,15 @@ export async function POST(req: NextRequest) {
           success: false,
           error: "className, pageId는 필수입니다.",
         },
+        { status: 400 },
+      );
+    }
+
+    const diagnosisGate = assertDiagnosisNewBookingAllowed(className);
+    if (!diagnosisGate.ok) {
+      console.warn("[카드결제] 진단 신규 종료 — 주문 생성 거절:", className);
+      return NextResponse.json(
+        { success: false, error: diagnosisGate.error, code: diagnosisGate.code },
         { status: 400 },
       );
     }

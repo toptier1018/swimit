@@ -384,6 +384,16 @@ export function getDiagnosisFishtankFormProgramOptions(
     const eventUtc = Date.UTC(event.year, event.month - 1, event.dateNum);
     if (eventUtc < cutoffUtc) continue;
 
+    const isoDate = toIsoDate(event);
+    // 2027-01-01 이후 진단은 신규 운영 종료 — 폼 선택지에서도 제외
+    if (isoDate >= "2027-01-01") {
+      console.log("[어항샷폼] 2027년 이후 진단 일정 제외:", {
+        enrollmentKey,
+        isoDate,
+      });
+      continue;
+    }
+
     const mm = String(event.month).padStart(2, "0");
     const dd = String(event.dateNum).padStart(2, "0");
     const label = `${event.year}.${mm}.${dd} ${event.locationCode}`;
@@ -391,7 +401,7 @@ export function getDiagnosisFishtankFormProgramOptions(
     if (!byLabel.has(label)) {
       byLabel.set(label, {
         label,
-        date: toIsoDate(event),
+        date: isoDate,
         locationCode: event.locationCode,
         enrollmentKey,
       });

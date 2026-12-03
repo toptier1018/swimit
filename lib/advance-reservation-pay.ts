@@ -22,6 +22,7 @@ import {
   isAdvanceReservationPayWindowOpen,
 } from "@/lib/advance-reservation-window";
 import { sendReservationConfirmationAlimtalk } from "@/lib/nhn-reservation-confirm-alimtalk";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 const ADVANCE_BENEFIT_AMOUNT = 5000;
 const TOSS_ORDER_HEADER = "토스주문번호";
@@ -696,6 +697,19 @@ export async function createAdvanceReservationTossOrder(input: {
       };
     }
 
+    const diagnosisGate = assertDiagnosisNewBookingAllowed(row.className);
+    if (!diagnosisGate.ok) {
+      console.warn("[사전예약결제] 진단 신규 종료 — 주문 생성 거절:", {
+        orderNumber,
+        className: row.className,
+      });
+      return {
+        success: false,
+        error: diagnosisGate.error,
+        code: diagnosisGate.code,
+      };
+    }
+
     const amount = resolveAdvanceReservationPayAmount({
       className: row.className,
       expectedAmountRaw: row.expectedAmountRaw,
@@ -840,6 +854,19 @@ export async function confirmAdvanceReservationPayment(input: {
         }) ?? 0,
         label: formatReservationLabel(row),
         customerName: row.name,
+      };
+    }
+
+    const diagnosisConfirmGate = assertDiagnosisNewBookingAllowed(row.className);
+    if (!diagnosisConfirmGate.ok) {
+      console.warn("[사전예약결제] 진단 신규 종료 — 승인 거절:", {
+        orderNumber: row.orderNumber,
+        className: row.className,
+      });
+      return {
+        success: false,
+        error: diagnosisConfirmGate.error,
+        code: diagnosisConfirmGate.code,
       };
     }
 

@@ -12,6 +12,7 @@ import {
   isResistanceDiagnosisProduct,
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,6 +61,18 @@ export async function POST(request: NextRequest) {
     }
 
     const classKey = String(body.classKey || body.enrollmentKey || "").trim();
+    const diagnosisClassHint = classKey || String(body.클래스 || "");
+    const diagnosisGate = assertDiagnosisNewBookingAllowed(diagnosisClassHint);
+    if (!diagnosisGate.ok) {
+      console.warn("[Google Sheets API] 진단 신규 종료 — append 거절:", {
+        classKey: diagnosisClassHint,
+      });
+      return NextResponse.json(
+        { success: false, error: diagnosisGate.error, code: diagnosisGate.code },
+        { status: 400 },
+      );
+    }
+
     const resolved = classKey
       ? resolveClassScheduleFromEnrollmentKey(classKey)
       : null;

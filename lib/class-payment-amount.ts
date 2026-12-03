@@ -4,9 +4,12 @@
 
 import {
   isStartTurnEnrollmentKey,
+  isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  TRAINING_PRICE,
 } from "@/lib/class-schedule-data";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 import { resolveDecemberOpenBenefit } from "@/lib/december-reservation";
 import { resolveJanuaryOpenBenefit } from "@/lib/january-reservation";
 import { resolveNovemberOpenBenefit } from "@/lib/november-reservation";
@@ -23,9 +26,25 @@ export function resolveClassBasePaymentAmount(
   const name = String(className || "").trim();
   if (!name) return null;
 
-  // 저항 진단 프로그램 — 정상가 40,000원 (12월 오픈 할인은 별도 플로우)
+  // 저항 진단 프로그램 — 정상가 40,000원 (2027-01 이후 신규는 금액 산출 거부)
   if (/진단/.test(name)) {
+    if (!assertDiagnosisNewBookingAllowed(name).ok) {
+      console.warn("[금액검증] 진단 신규 종료 — 금액 거부:", name);
+      return null;
+    }
     return DIAGNOSIS_BASE_AMOUNT;
+  }
+
+  if (isTrainingEnrollmentKey(name)) {
+    const resolvedTraining = resolveClassScheduleFromEnrollmentKey(name);
+    const trainingSpecial = resolvedTraining?.schedule.addonSpecialClass;
+    if (
+      trainingSpecial?.specialType === "training-2h" &&
+      matchesSpecialClassOption(name, trainingSpecial)
+    ) {
+      return trainingSpecial.price;
+    }
+    return TRAINING_PRICE;
   }
 
   const resolved = resolveClassScheduleFromEnrollmentKey(name);

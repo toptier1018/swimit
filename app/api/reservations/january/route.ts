@@ -23,6 +23,7 @@ import {
   isDiagnosisPaymentConsentVersion,
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 const inputSchema = z.object({
   classId: z.number().int(),
@@ -73,10 +74,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const diagnosisGate = assertDiagnosisNewBookingAllowed(data.classKey);
+    if (!diagnosisGate.ok) {
+      console.warn("[1월사전등록] 진단 신규 종료 — API 거절:", data.classKey);
+      return NextResponse.json(
+        { error: diagnosisGate.error, code: diagnosisGate.code },
+        { status: 400 },
+      );
+    }
+
     const offer = resolveJanuaryReservation(data.classId, data.classKey);
     if (!offer) {
       return NextResponse.json(
-        { error: "예약 가능한 1월 특강·진단이 아닙니다." },
+        { error: "예약 가능한 1월 특강이 아닙니다." },
         { status: 400 },
       );
     }

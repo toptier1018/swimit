@@ -22,7 +22,7 @@ export type SpecialClassOption = {
 
 /** 일반 2시간 특강과 다른 한정/스페셜 클래스 */
 export type SpecialClassInfo = {
-  specialType: "intensive-3h" | "launch-2h" | "start-turn-2h";
+  specialType: "intensive-3h" | "launch-2h" | "start-turn-2h" | "training-2h";
   duration: string;
   timeLabel: string;
   price: number;
@@ -105,6 +105,37 @@ export const START_TURN_SPECIAL_EUNPYEONG_DEC13 =
 export const START_TURN_SPECIAL_EUNPYEONG_JAN16 =
   START_TURN_SPECIAL_EUNPYEONG_DEC12;
 
+/** 저항제로 훈련반 — 2027년 1월 자유형만 */
+export const TRAINING_CLASS_KEY = "훈련";
+export const TRAINING_SHEET_LABEL = "훈련";
+export const TRAINING_DISPLAY_NAME = "저항제로 훈련반";
+export const TRAINING_SESSION = "1부 특강";
+export const TRAINING_CAPACITY = 14;
+export const TRAINING_PRICE = 50000;
+
+export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
+  specialType: "training-2h",
+  duration: "2시간",
+  timeLabel: "14:00~16:00",
+  price: TRAINING_PRICE,
+  capacity: TRAINING_CAPACITY,
+  badgeEn: "TRAINING",
+  promoLabel: "자유형 훈련반",
+  summary:
+    "고급·연수반 중심 · 코치 입수 및 영법별 단계별 드릴 훈련 · 코치 1명당 최대 14명",
+  detail:
+    "자유형 100m 연속 수영이 가능하고, 신청 영법의 기본 동작으로 반복 훈련에 참여할 수 있는 분. ※ 약 1,500m는 수업 목표 거리이며, 쉬지 않고 완주해야 하는 기준은 아닙니다.",
+  classes: [
+    {
+      key: TRAINING_CLASS_KEY,
+      name: "자유형 훈련반",
+      icon: "🏊",
+      flow: "단계별 드릴 → 장거리 연결 · 약 1,500m 목표",
+      short: "자유형 100m 연속 가능 · 코치 1명당 최대 14명",
+    },
+  ],
+};
+
 const DONGTAN_INTENSIVE_3H_CLASSES: SpecialClassInfo["classes"] = [
   {
     key: "자유형",
@@ -156,11 +187,11 @@ export const DONGTAN_DEC27_INTENSIVE: SpecialClassInfo = {
     "12월 27일 동탄은 영법별 장거리 집중 특강과 2시간 저항 진단 프로그램을 함께 운영합니다.",
 };
 
-/** 동탄 1/31 영법별 장거리 집중(3시간) + 진단 2시간 — 12/27과 동일 구성 */
+/** 동탄 1/31 영법별 장거리 집중(3시간) — 진단 미운영(2027-01~) */
 export const DONGTAN_JAN31_INTENSIVE: SpecialClassInfo = {
   ...DONGTAN_INTENSIVE_3H,
   summary:
-    "1월 31일 동탄은 영법별 장거리 집중 특강과 2시간 저항 진단 프로그램을 함께 운영합니다.",
+    "1월 31일 동탄은 영법별 장거리 집중 특강으로 운영합니다. (저항 진단 프로그램 미운영)",
 };
 
 /** enrollment key가 해당 일정의 specialClass 옵션인지 (예: 동탄 3시간 집중반) */
@@ -582,12 +613,13 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "조이풀스윔",
     address: "부산광역시 부산진구 백양관문로 20 현대빌딩 지하 1, 2층",
-    spots: "영법 각 7명 · 진단 14명",
+    spots: "영법 각 7명 · 훈련반 14명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간)",
-      "1부 진단 프로그램 · 14:00~16:00",
+      "1부 특강 · 14:00~16:00 (2시간) · 자유형·평영·접영",
+      "1부 저항제로 훈련반 · 14:00~16:00 (자유형 · 진단 미운영)",
     ],
-    badge: "특강 + 진단 운영",
+    badge: "특강 + 훈련반",
+    addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
   },
   {
     id: 36,
@@ -617,12 +649,13 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "목동스포츠센터",
     address: "서울특별시 양천구 목동서로 130 목동스포츠센터",
-    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 진단 14명",
+    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간)",
-      "1부 진단 프로그램 · 14:00~16:00",
+      "1부 특강 · 14:00~16:00 (2시간) · 자유형·평영·접영",
+      "1부 저항제로 훈련반 · 14:00~16:00 (자유형 · 진단 미운영)",
     ],
-    badge: "특강 + 진단 운영",
+    badge: "특강 + 훈련반",
+    addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
   },
   {
     id: 35,
@@ -635,12 +668,12 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     venue: "스윔스튜디오제이",
     address:
       "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots: "자유형 14명 · 평영·접영 각 7명 · 진단 14명",
+    spots: "자유형 14명 · 평영·접영 각 7명 (진단 미운영)",
     scheduleSummaryLines: [
       "영법별 장거리 집중 특강 · 14:00~17:00",
-      "1부 진단 프로그램 · 14:00~16:00 (2시간)",
+      "진단 프로그램 미운영 (2027년 1월부터)",
     ],
-    badge: "SPECIAL + 진단",
+    badge: "SPECIAL",
     specialClass: DONGTAN_JAN31_INTENSIVE,
   },
 ];
@@ -752,17 +785,20 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[부산 1/10] 1부 특강 자유형": 7,
   "[부산 1/10] 1부 특강 평영": 7,
   "[부산 1/10] 1부 특강 접영": 7,
-  "[부산 1/10] 1부 진단": 14,
+  // 2027-01부터 진단 신규 모집 중단 · 훈련반으로 대체
+  "[부산 1/10] 1부 진단": 0,
+  "[부산 1/10] 1부 특강 훈련": TRAINING_CAPACITY,
   // 목동 1/24 · 14:00~16:00 (사전등록 할인 대상)
   "[목동 1/24] 1부 특강 자유형": 14,
   "[목동 1/24] 1부 특강 평영": 7,
   "[목동 1/24] 1부 특강 접영": 14,
-  "[목동 1/24] 1부 진단": 14,
-  // 동탄 1/31 영법별 장거리 집중(3시간) + 진단 2시간 (사전등록 할인 대상 · 12/27과 동일)
+  "[목동 1/24] 1부 진단": 0,
+  "[목동 1/24] 1부 특강 훈련": TRAINING_CAPACITY,
+  // 동탄 1/31 영법별 장거리 집중(3시간) · 진단 신규 모집 중단
   "[동탄 1/31] 1부 특강 자유형": 14,
   "[동탄 1/31] 1부 특강 평영": 7,
   "[동탄 1/31] 1부 특강 접영": 7,
-  "[동탄 1/31] 1부 진단": 14,
+  "[동탄 1/31] 1부 진단": 0,
   // 은평 12/12 북한산힐스테이트 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
   "[은평 12/12] 1부 특강 자유형": 0,
   "[은평 12/12] 1부 특강 평영": 0,
@@ -831,6 +867,27 @@ export function isStartTurnEnrollmentKey(className: string): boolean {
   if (/(?:^|\s)특강\s*스타트$/.test(name) || name === "스타트") return true;
   // 화면 표시명 · 레거시 저장값
   if (name.includes("스타트·턴") || name.includes(START_TURN_DISPLAY_NAME)) {
+    return true;
+  }
+  return false;
+}
+
+/** `[부산 1/10] 1부 특강 훈련` */
+export function getTrainingEnrollmentKey(event: {
+  locationCode: string;
+  month: number;
+  dateNum: number;
+}): string {
+  return `[${getClassScheduleLabel(event)}] ${TRAINING_SESSION} ${TRAINING_CLASS_KEY}`;
+}
+
+export function isTrainingEnrollmentKey(className: string): boolean {
+  const name = String(className || "").trim();
+  if (!name) return false;
+  if (/(?:^|\s)특강\s*훈련$/.test(name) || name === "훈련" || name === "훈련반") {
+    return true;
+  }
+  if (name.includes(TRAINING_DISPLAY_NAME) || /훈련반/.test(name)) {
     return true;
   }
   return false;

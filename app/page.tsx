@@ -108,7 +108,7 @@ import {
   COMPANION_DISCOUNT_SECTION_ID,
 } from "@/components/companion-discount-promo";
 import { SwimitTourPromo } from "@/components/swimit-tour-promo";
-import { DiagnosisProgramSection } from "@/components/diagnosis-program-section";
+import { ProgramFitCompareSection } from "@/components/program-fit-compare-section";
 import { DIAGNOSIS_BASE_AMOUNT } from "@/lib/class-payment-amount";
 
 import {
@@ -117,6 +117,7 @@ import {
   DIAGNOSIS_WAITLIST_THRESHOLD,
   DEFAULT_WAITLIST_THRESHOLDS_BY_CLASS,
   getStartTurnEnrollmentKey,
+  getTrainingEnrollmentKey,
   isDiagnosisEnrollmentKey,
   isStartTurnEnrollmentKey,
   matchesSpecialClassOption,
@@ -126,10 +127,18 @@ import {
   START_TURN_SESSION,
   START_TURN_SHEET_LABEL,
   START_TURN_SPECIAL,
+  TRAINING_CAPACITY,
+  TRAINING_DISPLAY_NAME,
+  TRAINING_PRICE,
+  TRAINING_SHEET_LABEL,
   toClassScheduleIsoDate,
   type ClassScheduleItem,
   type SpecialClassInfo,
 } from "@/lib/class-schedule-data";
+import {
+  isDiagnosisNewBookingBlockedForSchedule,
+  DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
+} from "@/lib/diagnosis-cutoff";
 
 type ClassItem = ClassScheduleItem;
 const classes: ClassItem[] = CLASS_SCHEDULES;
@@ -222,9 +231,6 @@ const PRODUCT_CATALOG: Record<
 };
 
 /** 어항샷 샘플 영상 (유튜브) */
-const AQUARIUM_SHOT_YOUTUBE_ID = "d3UT4FzduME";
-const AQUARIUM_SHOT_EMBED_URL = `https://www.youtube.com/embed/${AQUARIUM_SHOT_YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${AQUARIUM_SHOT_YOUTUBE_ID}&playsinline=1&rel=0&modestbranding=1`;
-
 const formatWon = (amount: number) => `₩${amount.toLocaleString()}`;
 
 /** 특강에서 해결하고 싶은 점 — 1개만 선택 */
@@ -1047,7 +1053,7 @@ const TIMETABLE_DONGTAN_AUGUST: TimetableRow[] = [
   },
 ];
 
-/** 동탄 1/31 장거리 집중(3시간) + 저항 진단(2시간) — 12/27과 동일 구성 */
+/** 동탄 1/31 장거리 집중(3시간) — 진단 미운영(2027-01~) */
 const TIMETABLE_DONGTAN_JANUARY: TimetableRow[] = [
   {
     session: "1부 특강",
@@ -1073,17 +1079,6 @@ const TIMETABLE_DONGTAN_JANUARY: TimetableRow[] = [
         price:
           CLASS_SCHEDULES.find((item) => item.id === 35)?.specialClass?.price ??
           115000,
-      },
-    ],
-  },
-  {
-    session: "1부 진단",
-    time: "14:00 ~ 16:00",
-    lanes: [
-      {
-        lane: UNASSIGNED_LANE,
-        title: DIAGNOSIS_LANE_TITLE,
-        price: PRODUCT_CATALOG.diagnosis.price,
       },
     ],
   },
@@ -1312,7 +1307,7 @@ const TIMETABLE_DAEGU_JANUARY: TimetableRow[] = [
   },
 ];
 
-/** 조이풀스윔 1/10 특강 (부산) — 특강+진단, 레인 미표시 · 14:00~16:00 */
+/** 조이풀스윔 1/10 특강 (부산) — 특강+훈련반 · 진단 미운영 · 14:00~16:00 */
 const TIMETABLE_BUSAN_JANUARY: TimetableRow[] = [
   {
     session: "1부 특강",
@@ -1321,11 +1316,6 @@ const TIMETABLE_BUSAN_JANUARY: TimetableRow[] = [
       { lane: UNASSIGNED_LANE, title: "자유형", price: 80000 },
       { lane: UNASSIGNED_LANE, title: "평영", price: 80000 },
       { lane: UNASSIGNED_LANE, title: "접영", price: 80000 },
-      {
-        lane: UNASSIGNED_LANE,
-        title: DIAGNOSIS_LANE_TITLE,
-        price: PRODUCT_CATALOG.diagnosis.price,
-      },
     ],
   },
 ];
@@ -1404,8 +1394,8 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   33: TIMETABLE_DAEGU_JANUARY, // 1/9 대구 (자유형·접영, 평영·진단 없음)
   28: TIMETABLE_BUSAN_JANUARY, // 1/10 부산 (특강+진단)
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
-  34: TIMETABLE_MOKDONG_SEPTEMBER, // 1/24 목동 (특강+진단 14:00~16:00)
-  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 3시간 집중 + 진단 2시간 (12/27과 동일)
+  34: TIMETABLE_MOKDONG_OCTOBER_NO_DIAGNOSIS, // 1/24 목동 특강+훈련반 (진단 없음)
+  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 3시간 집중 (진단 미운영)
   // 29: 은평 12/12 취소 — TIMETABLE 보관만 (목록 미노출)
   // 29: TIMETABLE_EUNPYEONG_DECEMBER,
   30: TIMETABLE_SONGPA_DECEMBER, // 12/19 송파 (특강+진단)
@@ -1540,6 +1530,15 @@ type DiagnosisOffering = {
 const getDiagnosisOfferingForClass = (
   classId: number,
 ): DiagnosisOffering | null => {
+  const scheduleItem = CLASS_SCHEDULES.find((item) => item.id === classId);
+  // 수업일 기준 2027-01-01 이후는 진단 신규 모집 숨김
+  if (
+    scheduleItem &&
+    isDiagnosisNewBookingBlockedForSchedule(scheduleItem)
+  ) {
+    return null;
+  }
+
   if (isDongtanDualProductClass(classId)) {
     const product = PRODUCT_CATALOG.diagnosis;
     const schedule = getDualDiagnosisSchedule(classId);
@@ -1896,6 +1895,12 @@ const INITIAL_ENROLLMENT: Record<string, number> = {
       (item) => [getStartTurnEnrollmentKey(item), 0],
     ),
   ) as Record<string, number>),
+  // 저항제로 훈련반
+  ...(Object.fromEntries(
+    CLASS_SCHEDULES.filter(
+      (item) => item.addonSpecialClass?.specialType === "training-2h",
+    ).map((item) => [getTrainingEnrollmentKey(item), 0]),
+  ) as Record<string, number>),
 };
 
 /** 특강 날짜 → 부 → 레인 순 (개발자 모드 등 시간 흐름 정렬용) */
@@ -1925,6 +1930,10 @@ const buildClassKeySortIndex = (): Record<string, number> => {
     if (classItem.addonSpecialClass?.specialType === "start-turn-2h") {
       const startTurnKey = getStartTurnEnrollmentKey(classItem);
       if (!(startTurnKey in index)) index[startTurnKey] = order++;
+    }
+    if (classItem.addonSpecialClass?.specialType === "training-2h") {
+      const trainingKey = getTrainingEnrollmentKey(classItem);
+      if (!(trainingKey in index)) index[trainingKey] = order++;
     }
   }
 
@@ -2077,7 +2086,6 @@ export default function SwimmingClassPage() {
   );
   const isFishtankEntry = landingEntry === "fishtank";
   /** 12월 할인 기간(11/15까지) — 진단 소개·가격 UI에 할인가 표시 */
-  const diagnosisAdvanceMarketingOpen = Date.now() < DECEMBER_BENEFIT_END;
   // PG 심사 플래그(로그용). 카드 결제는 정식 노출로 전환됨.
   const pgReviewFromEnv = process.env.NEXT_PUBLIC_PG_REVIEW === "true";
   const [isClassPgTestLoading, setIsClassPgTestLoading] = useState(false);
@@ -2098,11 +2106,12 @@ export default function SwimmingClassPage() {
         // 시간표에 있는 영법만 (예: 동탄 10/25 평영 미운영)
         const { session, strokes } = getAvailableStrokesForClass(c.id);
         const strokeSession = session || PRODUCT_CATALOG.zero.session;
+        const dualDiagnosis = getDiagnosisOfferingForClass(c.id);
         return [
           ...strokes.map(({ stroke }) =>
             makeClassKey(c.id, strokeSession, stroke),
           ),
-          getDongtanDiagnosisEnrollmentKey(c.id),
+          ...(dualDiagnosis ? [dualDiagnosis.enrollmentKey] : []),
         ];
       }
       const { session, strokes } = getAvailableStrokesForClass(c.id);
@@ -2114,10 +2123,15 @@ export default function SwimmingClassPage() {
         c.addonSpecialClass?.specialType === "start-turn-2h"
           ? getStartTurnEnrollmentKey(c)
           : null;
+      const trainingKey =
+        c.addonSpecialClass?.specialType === "training-2h"
+          ? getTrainingEnrollmentKey(c)
+          : null;
       return [
         ...strokeKeys,
         ...(diagnosis ? [diagnosis.enrollmentKey] : []),
         ...(startTurnKey ? [startTurnKey] : []),
+        ...(trainingKey ? [trainingKey] : []),
       ];
     }),
   );
@@ -2232,14 +2246,16 @@ export default function SwimmingClassPage() {
     });
     console.log("[특강일정] 1월 일정 추가", {
       "대구 1/9": "특강만 16:30~18:30 · 자유형·접영 (평영·진단 제외)",
-      "부산 1/10": "특강+진단 14:00~16:00",
+      "부산 1/10": "특강+훈련반 14:00~16:00 · 진단 미운영",
       "은평 1/16":
-        "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 12/12와 동일 · 사전등록 할인",
-      "목동 1/24": "특강+진단 14:00~16:00 · 접영 14명 · 사전등록 할인",
+        "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
+      "목동 1/24": "특강+훈련반 14:00~16:00 · 진단 미운영 · 사전등록 할인",
       "동탄 1/31":
-        "영법별 장거리 집중 14:00~17:00 · 115,000원 + 진단 14:00~16:00 (2시간) · 사전등록 할인",
+        "영법별 장거리 집중 14:00~17:00 · 115,000원 · 진단 미운영",
+      diagnosisCutoff:
+        DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
       advance:
-        "사전등록(결제 없음) · 12/12~12/15 결제 시 5,000원 할인(진단 40,000→35,000)",
+        "사전등록(결제 없음) · 12/12~12/15 결제 시 5,000원 할인 · 2027-01부터 진단 신규 불가",
     });
     console.log("[특강일정] 스타트·턴 연결 특강(1부·별도 정원)", {
       dates: CLASS_SCHEDULES.filter(
@@ -4658,21 +4674,17 @@ export default function SwimmingClassPage() {
                     {/* Main Title */}
                     <div className="space-y-4 sm:space-y-5">
                       {isFishtankEntry ? (
-                        <DiagnosisProgramSection
-                          id="fishtank-diagnosis-hero"
-                          advanceOpen={diagnosisAdvanceMarketingOpen}
-                          embedUrl={AQUARIUM_SHOT_EMBED_URL}
-                          showCompare
-                          showFaq
-                          onReserveDiagnosis={() => {
-                            console.log(
-                              "[저항진단] fishtank 히어로 → 진단 일정",
-                            );
-                            scrollToScheduleSection("fishtank-hero");
-                          }}
+                        <ProgramFitCompareSection
+                          id="fishtank-program-fit-hero"
                           onViewSpecialSchedule={() => {
                             console.log(
-                              "[저항진단] fishtank 히어로 → 특강 일정",
+                              "[수업비교] fishtank 히어로 → 특강 일정",
+                            );
+                            scrollToScheduleSection("schedule-section");
+                          }}
+                          onViewTrainingSchedule={() => {
+                            console.log(
+                              "[수업비교] fishtank 히어로 → 훈련반 일정",
                             );
                             scrollToScheduleSection("schedule-section");
                           }}
@@ -5027,24 +5039,16 @@ export default function SwimmingClassPage() {
                 </div>
               </section>
 
-              {/* 저항 진단 프로그램 (특강 랜딩) */}
+              {/* 나에게 맞는 수업은? (어항샷 소개 대체) */}
               {!isFishtankEntry ? (
-                <DiagnosisProgramSection
+                <ProgramFitCompareSection
                   className="order-3 mt-6"
-                  advanceOpen={diagnosisAdvanceMarketingOpen}
-                  embedUrl={AQUARIUM_SHOT_EMBED_URL}
-                  showCompare
-                  showFaq
-                  onReserveDiagnosis={() => {
-                    console.log(
-                      "[저항진단] 클리닉 랜딩 → 진단 일정",
-                    );
-                    scrollToScheduleSection("clinic-diagnosis-section");
-                  }}
                   onViewSpecialSchedule={() => {
-                    console.log(
-                      "[저항진단] 클리닉 랜딩 → 특강 일정",
-                    );
+                    console.log("[수업비교] 클리닉 랜딩 → 특강 일정");
+                    scrollToScheduleSection("schedule-section");
+                  }}
+                  onViewTrainingSchedule={() => {
+                    console.log("[수업비교] 클리닉 랜딩 → 훈련반 일정");
                     scrollToScheduleSection("schedule-section");
                   }}
                 />
@@ -5421,6 +5425,11 @@ export default function SwimmingClassPage() {
                                   "start-turn-2h" ? (
                                   <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-800">
                                     START & TURN
+                                  </span>
+                                ) : classItem.addonSpecialClass?.specialType ===
+                                  "training-2h" ? (
+                                  <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-800">
+                                    TRAINING
                                   </span>
                                 ) : classItem.badge ? (
                                   <span className="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white">
@@ -7649,6 +7658,133 @@ export default function SwimmingClassPage() {
                                           </span>
                                         </div>
                                       ) : null}
+                                    </button>
+                                  );
+                                })()}
+                              {selectedScheduleForPayment?.addonSpecialClass
+                                ?.specialType === "training-2h" &&
+                                (() => {
+                                  const addon =
+                                    selectedScheduleForPayment.addonSpecialClass;
+                                  const option = addon.classes[0];
+                                  const classKey = getTrainingEnrollmentKey(
+                                    selectedScheduleForPayment,
+                                  );
+                                  const availabilityBadge =
+                                    getAvailabilityBadge(classKey);
+                                  const isFull = isClassFull(classKey);
+                                  const isSelected =
+                                    selectedTimeSlot?.name === classKey;
+                                  const trainingAdvanceOpen =
+                                    isDecOrJanAdvanceOpen(
+                                      selectedScheduleForPayment,
+                                    );
+                                  const trainingOpenDiscount =
+                                    hasDecOrJanOpenDiscount(
+                                      selectedScheduleForPayment,
+                                    );
+                                  console.log("[훈련반] 선택 카드 표시:", {
+                                    classKey,
+                                    trainingAdvanceOpen,
+                                    trainingOpenDiscount,
+                                    price: addon.price,
+                                  });
+                                  return (
+                                    <button
+                                      key={classKey}
+                                      type="button"
+                                      onClick={() => {
+                                        console.log("[선택] 저항제로 훈련반:", {
+                                          className: classKey,
+                                          price: addon.price,
+                                          remaining:
+                                            availabilityBadge.remaining,
+                                        });
+                                        setSelectedProductType(null);
+                                        setSelectedTimeSlot({
+                                          name: classKey,
+                                          session: "1부 특강",
+                                          lane: UNASSIGNED_LANE,
+                                          title: TRAINING_SHEET_LABEL,
+                                          time: addon.timeLabel.replace(
+                                            "~",
+                                            " ~ ",
+                                          ),
+                                          price:
+                                            trainingAdvanceOpen ||
+                                            trainingOpenDiscount
+                                              ? TRAINING_PRICE
+                                              : addon.price,
+                                          isWaitlist: isFull,
+                                          available: !isFull,
+                                          productName:
+                                            option?.name ||
+                                            TRAINING_DISPLAY_NAME,
+                                        });
+                                        setStep(3);
+                                        scrollToApplicantInfo();
+                                      }}
+                                      className={`relative flex min-h-[140px] flex-col justify-between rounded-xl border p-4 text-left transition-all ${
+                                        isSelected
+                                          ? "border-primary border-2 bg-primary/5 ring-2 ring-primary/10"
+                                          : "border-gray-200 bg-white hover:border-primary/50 hover:shadow-sm"
+                                      }`}
+                                    >
+                                      <div>
+                                        <div className="text-base font-bold text-gray-900">
+                                          {(option?.icon || "🏊") + " "}
+                                          {option?.name ||
+                                            TRAINING_DISPLAY_NAME}
+                                        </div>
+                                        <div className="mt-2 text-sm leading-5 text-gray-600">
+                                          {option?.short ||
+                                            "자유형 100m 연속 · 약 1,500m 목표"}
+                                        </div>
+                                        <div className="mt-2">
+                                          <ProductPriceLabel
+                                            reservationOnly={
+                                              trainingAdvanceOpen
+                                            }
+                                            reservationBenefit={
+                                              trainingAdvanceOpen ||
+                                              trainingOpenDiscount
+                                            }
+                                            reservationOnlyTitle="사전예약"
+                                            reservationOnlyHint={getAdvanceDiscountUntilHint(
+                                              selectedScheduleForPayment,
+                                            )}
+                                            advanceListPrice={
+                                              trainingAdvanceOpen
+                                                ? TRAINING_PRICE
+                                                : undefined
+                                            }
+                                            price={
+                                              trainingAdvanceOpen ||
+                                              trainingOpenDiscount
+                                                ? TRAINING_PRICE
+                                                : addon.price
+                                            }
+                                            originalPrice={TRAINING_PRICE}
+                                            badge={
+                                              addon.promoLabel || "훈련반"
+                                            }
+                                          />
+                                        </div>
+                                      </div>
+                                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-xs font-bold text-blue-700">
+                                          자유형 · 코치 1명당 최대{" "}
+                                          {addon.capacity || TRAINING_CAPACITY}
+                                          명
+                                        </span>
+                                        <span
+                                          className={getAvailabilityBadgeClassName(
+                                            availabilityBadge.tone,
+                                          )}
+                                        >
+                                          {availabilityBadge.label}
+                                        </span>
+                                      </div>
                                     </button>
                                   );
                                 })()}

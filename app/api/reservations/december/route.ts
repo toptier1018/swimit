@@ -23,6 +23,7 @@ import {
   isDiagnosisPaymentConsentVersion,
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
+import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 const inputSchema = z.object({
   classId: z.number().int(),
@@ -69,6 +70,15 @@ export async function POST(request: NextRequest) {
           error:
             "사전예약 기간이 종료되었습니다. 결제 후 신청해 주세요.",
         },
+        { status: 400 },
+      );
+    }
+
+    const diagnosisGate = assertDiagnosisNewBookingAllowed(data.classKey);
+    if (!diagnosisGate.ok) {
+      console.warn("[12월사전예약] 진단 신규 종료 — API 거절:", data.classKey);
+      return NextResponse.json(
+        { error: diagnosisGate.error, code: diagnosisGate.code },
         { status: 400 },
       );
     }

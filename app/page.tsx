@@ -120,6 +120,7 @@ import {
   getTrainingEnrollmentKey,
   isDiagnosisEnrollmentKey,
   isStartTurnEnrollmentKey,
+  isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
   START_TURN_CAPACITY,
@@ -260,7 +261,7 @@ function buildFocusGoalMessage(selected: string[], otherText: string): string {
     .join(", ");
 }
 
-/** 12·1월 사전등록 정상가 — 특강/스타트 8만 · 진단 4만 · 동탄 장거리 11.5만 */
+/** 12·1월 사전등록 정상가 — 특강/스타트 8만 · 진단 4만 · 훈련반 5만 · 동탄 장거리 11.5만 */
 const getDecemberListPrice = (input: {
   schedule?: { specialClass?: SpecialClassInfo | null } | null;
   productType?: ProductType | null;
@@ -271,6 +272,9 @@ const getDecemberListPrice = (input: {
     /진단/.test(String(input.classKey || ""))
   ) {
     return DIAGNOSIS_BASE_AMOUNT;
+  }
+  if (isTrainingEnrollmentKey(String(input.classKey || ""))) {
+    return TRAINING_PRICE;
   }
   if (input.schedule?.specialClass?.specialType === "intensive-3h") {
     return input.schedule.specialClass.price || 115000;
@@ -563,13 +567,27 @@ const StartTurnSpecialBlock = ({
 const TrainingSpecialBlock = ({
   offer = TRAINING_SPECIAL_FREESTYLE,
   badge,
+  advanceReservation = false,
+  openDiscount = false,
+  openDiscountUntil = "12월 15일까지",
 }: {
   offer?: SpecialClassInfo;
   badge?: { label: string; tone: AvailabilityTone };
+  advanceReservation?: boolean;
+  openDiscount?: boolean;
+  openDiscountUntil?: string;
 }) => {
   const option = offer.classes[0];
+  const listPrice = offer.price || TRAINING_PRICE;
+  const displayPrice =
+    advanceReservation || openDiscount
+      ? listPrice - DECEMBER_BENEFIT_AMOUNT
+      : listPrice;
   console.log("[훈련반] 일정 카드 블록 표시", {
-    price: offer.price,
+    price: listPrice,
+    displayPrice,
+    advanceReservation,
+    openDiscount,
     capacity: offer.capacity,
   });
   return (
@@ -599,14 +617,44 @@ const TrainingSpecialBlock = ({
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
         코치 1명당 최대 {offer.capacity || TRAINING_CAPACITY}명
       </p>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-sm font-extrabold text-blue-800">
-          {(offer.price || TRAINING_PRICE).toLocaleString()}원
-        </span>
-        <span className="text-xs text-gray-500">
-          {offer.timeLabel} · 최대 {offer.capacity || TRAINING_CAPACITY}명
-        </span>
-      </p>
+      {advanceReservation ? (
+        <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-950">
+          <strong className="font-bold">지금 결제 없이 등록</strong>
+          <span className="mt-0.5 block text-xs font-medium text-blue-800">
+            {openDiscountUntil}
+          </span>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs text-gray-400 line-through">
+              {listPrice.toLocaleString()}원
+            </span>
+            <span className="text-sm font-extrabold text-blue-800">
+              {displayPrice.toLocaleString()}원
+            </span>
+          </p>
+          <p className="mt-1 text-xs font-semibold text-blue-700">
+            5,000원 할인 혜택 · 나중에 결제 {displayPrice.toLocaleString()}원
+          </p>
+        </div>
+      ) : (
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          {openDiscount ? (
+            <span className="text-xs text-gray-400 line-through">
+              {listPrice.toLocaleString()}원
+            </span>
+          ) : null}
+          <span className="text-sm font-extrabold text-blue-800">
+            {displayPrice.toLocaleString()}원
+          </span>
+          <span className="text-xs text-gray-500">
+            {offer.timeLabel} · 최대 {offer.capacity || TRAINING_CAPACITY}명
+          </span>
+          {openDiscount ? (
+            <span className="w-full text-[11px] font-semibold text-blue-700">
+              오픈 혜택 5,000원 할인 · {openDiscountUntil}
+            </span>
+          ) : null}
+        </p>
+      )}
     </div>
   );
 };
@@ -3386,6 +3434,12 @@ export default function SwimmingClassPage() {
         isStartTurnEnrollmentKey(selectedTimeSlot.title) ||
         isStartTurnEnrollmentKey(selectedTimeSlot.productName || "")),
   );
+  const isTrainingSelection = Boolean(
+    selectedTimeSlot &&
+      (isTrainingEnrollmentKey(selectedTimeSlot.name) ||
+        isTrainingEnrollmentKey(selectedTimeSlot.title) ||
+        isTrainingEnrollmentKey(selectedTimeSlot.productName || "")),
+  );
   // 10/13 미만: 우선예약(결제 없음). 10/13부터: 정식 결제 오픈(되돌리지 않음).
   // 스타트·턴·진단은 11월 우선예약 대상이 아님.
   const isNovemberReservation =
@@ -3416,6 +3470,7 @@ export default function SwimmingClassPage() {
       (isJanuaryDiscountEligibleClass(selectedTimeSlot.name) ||
         selectedTimeSlot.productType === "diagnosis" ||
         isStartTurnSelection ||
+        isTrainingSelection ||
         /진단/.test(selectedTimeSlot.name || "") ||
         /진단/.test(selectedTimeSlot.title || "")),
   );
@@ -3450,6 +3505,7 @@ export default function SwimmingClassPage() {
       (isJanuaryDiscountEligibleClass(selectedTimeSlot.name) ||
         selectedTimeSlot.productType === "diagnosis" ||
         isStartTurnSelection ||
+        isTrainingSelection ||
         /진단/.test(selectedTimeSlot.name || "") ||
         /진단/.test(selectedTimeSlot.title || "")),
   );
@@ -5691,6 +5747,15 @@ export default function SwimmingClassPage() {
                               <div className="mb-4 space-y-2">
                                 <TrainingSpecialBlock
                                   offer={classItem.addonSpecialClass}
+                                  advanceReservation={isDecOrJanAdvanceOpen(
+                                    classItem,
+                                  )}
+                                  openDiscount={hasDecOrJanOpenDiscount(
+                                    classItem,
+                                  )}
+                                  openDiscountUntil={getAdvanceDiscountUntilHint(
+                                    classItem,
+                                  )}
                                   badge={getAvailabilityBadge(
                                     getTrainingEnrollmentKey(classItem),
                                   )}
@@ -7631,9 +7696,19 @@ export default function SwimmingClassPage() {
                                   const isFull = isClassFull(classKey);
                                   const isSelected =
                                     selectedTimeSlot?.name === classKey;
+                                  const trainingAdvanceOpen =
+                                    isDecOrJanAdvanceOpen(
+                                      selectedScheduleForPayment,
+                                    );
+                                  const trainingOpenDiscount =
+                                    hasDecOrJanOpenDiscount(
+                                      selectedScheduleForPayment,
+                                    );
                                   console.log("[훈련반] 선택 카드 표시:", {
                                     classKey,
                                     price: TRAINING_PRICE,
+                                    trainingAdvanceOpen,
+                                    trainingOpenDiscount,
                                   });
                                   return (
                                     <button
@@ -7645,6 +7720,9 @@ export default function SwimmingClassPage() {
                                           price: TRAINING_PRICE,
                                           remaining:
                                             availabilityBadge.remaining,
+                                          advanceReservation:
+                                            trainingAdvanceOpen,
+                                          openDiscount: trainingOpenDiscount,
                                         });
                                         setSelectedProductType(null);
                                         setSelectedTimeSlot({
@@ -7656,7 +7734,7 @@ export default function SwimmingClassPage() {
                                             "~",
                                             " ~ ",
                                           ),
-                                          // 훈련반은 교정 특강 할인 미적용 · 50,000원 고정
+                                          // 정상가 50,000 · 1월 사전예약/오픈 할인은 openDiscount에서 차감
                                           price: TRAINING_PRICE,
                                           isWaitlist: isFull,
                                           available: !isFull,
@@ -7687,6 +7765,22 @@ export default function SwimmingClassPage() {
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel
+                                            reservationOnly={
+                                              trainingAdvanceOpen
+                                            }
+                                            reservationBenefit={
+                                              trainingAdvanceOpen ||
+                                              trainingOpenDiscount
+                                            }
+                                            reservationOnlyTitle="사전예약"
+                                            reservationOnlyHint={getAdvanceDiscountUntilHint(
+                                              selectedScheduleForPayment,
+                                            )}
+                                            advanceListPrice={
+                                              trainingAdvanceOpen
+                                                ? TRAINING_PRICE
+                                                : undefined
+                                            }
                                             price={TRAINING_PRICE}
                                             originalPrice={TRAINING_PRICE}
                                           />
@@ -8305,7 +8399,9 @@ export default function SwimmingClassPage() {
                                 {formatWon(
                                   selectedTimeSlot.productType === "diagnosis"
                                     ? PRODUCT_CATALOG.diagnosis.originalPrice
-                                    : PRODUCT_CATALOG.zero.originalPrice,
+                                    : isTrainingSelection
+                                      ? TRAINING_PRICE
+                                      : PRODUCT_CATALOG.zero.originalPrice,
                                 )}
                               </div>
                             ) : null}

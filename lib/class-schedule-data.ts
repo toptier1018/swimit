@@ -120,10 +120,9 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
   timeLabel: "14:00~16:00",
   price: TRAINING_PRICE,
   capacity: TRAINING_CAPACITY,
-  /** 교정 특강 5,000원 할인과 별도 — 훈련반은 임의 할인 없음 */
-  noExtraDiscount: true,
+  /** 1월 사전예약·오픈 할인(5,000원) 적용 — 50,000 → 45,000 */
   badgeEn: "TRAINING",
-  promoLabel: "50,000원",
+  promoLabel: "사전예약",
   summary:
     "고급·연수반·교정 특강 2회 이상 수강자 · 코치 입수 및 단계별 드릴·반복 훈련 · 코치 1명당 최대 14명",
   detail:
@@ -619,7 +618,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     spots: "영법 각 7명 · 훈련반 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
@@ -655,7 +654,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,

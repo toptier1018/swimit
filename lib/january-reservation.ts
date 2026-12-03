@@ -17,7 +17,8 @@ import { assertDiagnosisNewBookingAllowed } from "./diagnosis-cutoff";
  * - 사전등록(결제 없음): JANUARY_PAID_OPEN_START 미만
  * - 할인 결제(5,000원): PAID_OPEN ~ BENEFIT_END(12/15 23:59:59 KST)
  * - 정상가: 12/16 0시부터
- * 특강·진단 모두 5,000원 할인 (진단 정상가 40,000 → 35,000)
+ * 특강·진단·훈련반 모두 5,000원 할인
+ * (진단 40,000 → 35,000 · 훈련반 50,000 → 45,000)
  */
 /** 사전등록 종료 · 할인 결제 시작 — 2026-12-12 00:00 KST */
 export const JANUARY_PAID_OPEN_START = Date.parse(
@@ -95,9 +96,9 @@ export function isJanuaryDiscountEligibleClass(className: string): boolean {
     return true;
   }
   if (isTrainingEnrollmentKey(name)) {
-    // 훈련반은 교정 특강 할인(5,000원) 미적용
-    console.log("[1월사전등록] 훈련반 — 할인 제외:", name);
-    return false;
+    // 1월 훈련반도 사전등록·오픈 할인(5,000원) 적용 — 50,000 → 45,000
+    console.log("[1월사전등록] 훈련반 할인 대상:", name);
+    return true;
   }
   if (isStartTurnEnrollmentKey(name)) {
     console.log("[1월사전등록] 스타트 클래스 할인 대상:", name);

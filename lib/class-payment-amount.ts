@@ -105,6 +105,7 @@ export function resolveClassPaymentAmount(className: string): number | null {
     benefitName: benefit?.benefitName ?? null,
     amount,
     startTurn: isStartTurnEnrollmentKey(name),
+    training: isTrainingEnrollmentKey(name),
   });
   return amount;
 }

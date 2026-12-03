@@ -2244,7 +2244,7 @@ export default function SwimmingClassPage() {
         "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
       "목동 1/24": "특강+훈련반 14:00~16:00 · 진단 미운영 · 사전등록 할인",
       "동탄 1/31":
-        "영법별 장거리 집중 14:00~17:00 · 115,000원 · 진단 미운영",
+        "영법별 장거리 집중 14:00~17:00 · 115,000원 + 훈련반 14:00~16:00(2시간) · 진단 미운영",
       diagnosisCutoff:
         DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
       advance:
@@ -5414,7 +5414,7 @@ export default function SwimmingClassPage() {
                                   </span>
                                 ) : classItem.specialClass ? (
                                   <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-800">
-                                    SPECIAL
+                                    {classItem.badge || "SPECIAL"}
                                   </span>
                                 ) : classItem.addonSpecialClass?.specialType ===
                                   "start-turn-2h" ? (
@@ -5636,6 +5636,26 @@ export default function SwimmingClassPage() {
                                 <div className="space-y-1 text-sm leading-6 text-gray-700">
                                   <p>{classItem.specialClass.summary}</p>
                                 </div>
+                                {classItem.addonSpecialClass?.specialType ===
+                                "training-2h" ? (
+                                  <div className="space-y-2">
+                                    <TrainingSpecialBlock
+                                      offer={classItem.addonSpecialClass}
+                                      advanceReservation={isDecOrJanAdvanceOpen(
+                                        classItem,
+                                      )}
+                                      openDiscount={hasDecOrJanOpenDiscount(
+                                        classItem,
+                                      )}
+                                      openDiscountUntil={getAdvanceDiscountUntilHint(
+                                        classItem,
+                                      )}
+                                      badge={getAvailabilityBadge(
+                                        getTrainingEnrollmentKey(classItem),
+                                      )}
+                                    />
+                                  </div>
+                                ) : null}
                               </div>
                             ) : (
                               <>

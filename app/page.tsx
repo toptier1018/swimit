@@ -404,6 +404,20 @@ const scrollToNovemberSchedules = () => {
   });
 };
 
+const getFirstTrainingScheduleClass = (): ClassItem | null => {
+  const training = getActiveClasses()
+    .filter(
+      (item) => item.addonSpecialClass?.specialType === "training-2h",
+    )
+    .sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      if (a.month !== b.month) return a.month - b.month;
+      if (a.dateNum !== b.dateNum) return a.dateNum - b.dateNum;
+      return a.id - b.id;
+    });
+  return training[0] ?? null;
+};
+
 /** 10/13~10/15 11월 특강 오픈·한정 할인 안내. 진단 선택 시에는 호출하지 않습니다. */
 const NovemberOpenPromoNotice = ({
   originalPrice = 80000,
@@ -3108,6 +3122,41 @@ export default function SwimmingClassPage() {
     });
   };
 
+  /** 「훈련반 일정 보기」— 훈련반이 있는 첫 일정 카드까지 이동 */
+  const scrollToTrainingSchedules = (reason: string) => {
+    const firstTraining = getFirstTrainingScheduleClass();
+    console.log("[CTA] 훈련반 일정으로 이동:", {
+      reason,
+      firstTrainingId: firstTraining?.id ?? null,
+      location: firstTraining?.locationCode ?? null,
+      date: firstTraining
+        ? `${firstTraining.month}/${firstTraining.dateNum}`
+        : null,
+    });
+
+    if (!firstTraining) {
+      scrollToScheduleSection(`${reason}-fallback`);
+      return;
+    }
+
+    // 지역 필터가 걸려 있으면 훈련반 카드가 안 보일 수 있어 전체로 초기화
+    setSelectedScheduleRegion("");
+    setCalendarYear(firstTraining.year);
+    setCalendarMonth(firstTraining.month);
+    setSelectedClass(String(firstTraining.id));
+
+    window.setTimeout(() => {
+      const target =
+        document.getElementById("training-schedule-start") ||
+        document.getElementById(`schedule-class-${firstTraining.id}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      scrollToScheduleSection(`${reason}-missing-card`);
+    }, 120);
+  };
+
   const openScheduleRegistration = (
     classItem: ClassItem,
     preferDiagnosis: boolean,
@@ -4687,7 +4736,7 @@ export default function SwimmingClassPage() {
                             console.log(
                               "[수업비교] fishtank 히어로 → 훈련반 일정",
                             );
-                            scrollToScheduleSection("schedule-section");
+                            scrollToTrainingSchedules("fishtank-hero");
                           }}
                         />
                       ) : (
@@ -5059,7 +5108,7 @@ export default function SwimmingClassPage() {
                   }}
                   onViewTrainingSchedule={() => {
                     console.log("[수업비교] 클리닉 랜딩 → 훈련반 일정");
-                    scrollToScheduleSection("schedule-section");
+                    scrollToTrainingSchedules("clinic-landing");
                   }}
                 />
               ) : null}
@@ -5343,6 +5392,18 @@ export default function SwimmingClassPage() {
                             !isNovemberSchedule(
                               activeScheduleClasses[scheduleIndex - 1],
                             ));
+                        const isTrainingCard =
+                          classItem.addonSpecialClass?.specialType ===
+                          "training-2h";
+                        const isFirstTrainingCard =
+                          isTrainingCard &&
+                          !activeScheduleClasses
+                            .slice(0, scheduleIndex)
+                            .some(
+                              (prev) =>
+                                prev.addonSpecialClass?.specialType ===
+                                "training-2h",
+                            );
                         return (
                           <div key={classItem.id} className="space-y-3">
                           {isFirstNovemberCard &&
@@ -5358,7 +5419,9 @@ export default function SwimmingClassPage() {
                             id={
                               isFirstNovemberCard
                                 ? "november-schedule-start"
-                                : `schedule-class-${classItem.id}`
+                                : isFirstTrainingCard
+                                  ? "training-schedule-start"
+                                  : `schedule-class-${classItem.id}`
                             }
                             role={isFishtankEntry ? "group" : "button"}
                             tabIndex={isFishtankEntry ? undefined : 0}

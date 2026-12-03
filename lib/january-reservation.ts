@@ -94,12 +94,13 @@ export function isJanuaryDiscountEligibleClass(className: string): boolean {
     console.log("[1월사전등록] 진단 클래스 할인 대상:", name);
     return true;
   }
+  if (isTrainingEnrollmentKey(name)) {
+    // 훈련반은 교정 특강 할인(5,000원) 미적용
+    console.log("[1월사전등록] 훈련반 — 할인 제외:", name);
+    return false;
+  }
   if (isStartTurnEnrollmentKey(name)) {
     console.log("[1월사전등록] 스타트 클래스 할인 대상:", name);
-    return true;
-  }
-  if (isTrainingEnrollmentKey(name)) {
-    console.log("[1월사전등록] 훈련반 할인 대상:", name);
     return true;
   }
   if (/^\[[^\]]+\]\s+\d+부\s*특강\s+(자유형|평영|접영)$/.test(name)) {

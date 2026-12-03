@@ -10,7 +10,8 @@ type ProgramFitCompareSectionProps = {
 };
 
 /**
- * 2027-01부터 어항샷 소개를 대체하는 「나에게 맞는 수업은?」 비교 섹션
+ * 기존 어항샷 소개 자리만 교체 — 「나에게 맞는 수업은?」
+ * 홈 전체 디자인·섹션 순서는 유지하고 카드 스타일만 재사용한다.
  */
 export function ProgramFitCompareSection({
   onViewSpecialSchedule,
@@ -33,20 +34,22 @@ export function ProgramFitCompareSection({
           나에게 맞는 수업은?
         </h3>
         <p className="break-keep text-sm leading-6 text-gray-700 sm:text-[15px] sm:leading-7">
-          저항제로 교정 특강과 저항제로 훈련반 중 목표에 맞는 수업을 선택해
-          주세요.
+          저항제로 교정 특강과 저항제로 훈련반 중
+          <br />
+          목표에 맞는 수업을 선택해 주세요.
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 sm:p-4">
           <p className="text-xs font-bold tracking-wide text-blue-700">
-            ① 저항제로 교정 특강
+            저항제로 교정 특강
           </p>
-          <p className="mt-1 text-[15px] font-bold text-gray-950 sm:text-base">
-            초급·중급 중심
+          <p className="mt-1 break-keep text-[15px] font-bold text-gray-950 sm:text-base">
+            자세부터 제대로 잡고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
+            <li>· 초급·중급 중심</li>
             <li>· 코치 입수 및 개인별 직접 교정</li>
             <li>· 코치 1명당 최대 7명</li>
           </ul>
@@ -65,32 +68,21 @@ export function ProgramFitCompareSection({
 
         <div className="flex flex-col rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
           <p className="text-xs font-bold tracking-wide text-slate-700">
-            ② 저항제로 훈련반
+            저항제로 훈련반
           </p>
-          <p className="mt-1 text-[15px] font-bold text-gray-950 sm:text-base">
-            고급·연수반 중심
+          <p className="mt-1 break-keep text-[15px] font-bold text-gray-950 sm:text-base">
+            배운 동작을 반복해서 익히고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 영법별 단계별 드릴 훈련</li>
+            <li>· 고급·연수반 중심</li>
+            <li>· 코치 입수 및 단계별 드릴·반복 훈련</li>
             <li>· 코치 1명당 최대 14명</li>
-            <li>· 약 1,500m 목표</li>
           </ul>
-          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs leading-5 text-gray-700">
-            <p className="font-semibold text-gray-900">참가 기준</p>
-            <p className="break-keep">
-              자유형 100m 연속 수영이 가능하고, 신청 영법의 기본 동작으로 반복
-              훈련에 참여할 수 있는 분
-            </p>
-            <p className="break-keep text-slate-600">
-              ※ 약 1,500m는 수업 목표 거리이며, 쉬지 않고 완주해야 하는 기준은
-              아닙니다.
-            </p>
-          </div>
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="mt-3 h-11 w-full shrink-0 text-sm font-bold"
+            className="mt-3 h-11 w-full shrink-0 text-sm font-bold sm:mt-auto"
             onClick={() => {
               console.log("[수업비교] CTA → 훈련반 일정");
               (onViewTrainingSchedule || onViewSpecialSchedule)();
@@ -101,10 +93,24 @@ export function ProgramFitCompareSection({
         </div>
       </div>
 
-      <p className="break-keep rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-3 text-sm leading-6 text-amber-950">
-        2027년 1월부터 기존 저항 진단 프로그램(어항샷) 신규 예약은 종료되었습니다.
-        2026년 12월까지의 예약·결제·환불 안내는 그대로 유지됩니다.
-      </p>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
+        <p className="text-sm font-bold text-gray-950">훈련반 참가 기준</p>
+        <p className="break-keep text-sm leading-6 text-gray-700">
+          자유형 100m 연속 수영이 가능하고,
+          <br />
+          신청 영법의 기본 동작으로
+          <br />
+          반복 훈련에 참여할 수 있는 분
+        </p>
+        <p className="break-keep text-xs leading-5 text-slate-600">
+          ※ 약 1,500m는 수업 목표 거리이며,
+          <br />
+          쉬지 않고 완주해야 하는 기준은 아닙니다.
+        </p>
+        <p className="break-keep text-xs font-semibold leading-5 text-blue-800">
+          2027년 1월에는 자유형 훈련반만 운영합니다.
+        </p>
+      </div>
     </section>
   );
 }

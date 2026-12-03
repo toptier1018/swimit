@@ -128,9 +128,11 @@ import {
   START_TURN_SHEET_LABEL,
   START_TURN_SPECIAL,
   TRAINING_CAPACITY,
+  TRAINING_CLASS_NAME,
   TRAINING_DISPLAY_NAME,
   TRAINING_PRICE,
   TRAINING_SHEET_LABEL,
+  TRAINING_SPECIAL_FREESTYLE,
   toClassScheduleIsoDate,
   type ClassScheduleItem,
   type SpecialClassInfo,
@@ -553,6 +555,62 @@ const StartTurnSpecialBlock = ({
           ) : null}
         </>
       )}
+    </div>
+  );
+};
+
+/** 일정 카드용 — 저항제로 훈련반 (가격·정원 교정 특강과 분리) */
+const TrainingSpecialBlock = ({
+  offer = TRAINING_SPECIAL_FREESTYLE,
+  badge,
+}: {
+  offer?: SpecialClassInfo;
+  badge?: { label: string; tone: AvailabilityTone };
+}) => {
+  const option = offer.classes[0];
+  console.log("[훈련반] 일정 카드 블록 표시", {
+    price: offer.price,
+    capacity: offer.capacity,
+  });
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-slate-700">
+            {offer.badgeEn || "TRAINING"}
+          </span>
+          <span className="text-[11px] font-semibold text-gray-500">
+            · 고급·연수반
+          </span>
+        </div>
+        {badge ? (
+          <span className={getAvailabilityBadgeClassName(badge.tone)}>
+            {badge.label}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-1 text-sm font-bold text-gray-950">
+        {(option?.icon ? `${option.icon} ` : "") +
+          (option?.name || TRAINING_CLASS_NAME)}
+      </p>
+      <p className="mt-0.5 text-xs font-semibold text-slate-700">
+        {TRAINING_DISPLAY_NAME}
+      </p>
+      <p className="mt-0.5 text-xs leading-5 text-gray-600">
+        {option?.short ||
+          "자유형 100m 연속 · 코치 1명당 최대 14명 · 50,000원"}
+      </p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-sm font-extrabold text-blue-800">
+          {(offer.price || TRAINING_PRICE).toLocaleString()}원
+        </span>
+        <span className="text-xs text-gray-500">
+          {offer.timeLabel} · 최대 {offer.capacity || TRAINING_CAPACITY}명
+        </span>
+      </p>
+      <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+        교정 특강 할인과 별도 · 50,000원 고정
+      </p>
     </div>
   );
 };
@@ -3101,7 +3159,7 @@ export default function SwimmingClassPage() {
 
   const scheduleApplyButtonText = selectedScheduleClass
     ? isFishtankEntry
-      ? `${getScheduleShortLabel(selectedScheduleClass)} 저항 진단 프로그램 예약하기`
+      ? `${getScheduleShortLabel(selectedScheduleClass)} 특강·훈련반 신청하기`
       : `${getScheduleShortLabel(selectedScheduleClass)} 수영 특강 예약하기`
     : isFishtankEntry
       ? "먼저 지역 일정을 선택해 주세요"
@@ -4762,8 +4820,8 @@ export default function SwimmingClassPage() {
                             교정 특강
                           </div>
                           <p className="text-sm font-bold leading-6 text-blue-800">
-                            어항샷으로 원인을 확인했다면, 같은 날·같은 센터에서
-                            수영 특강으로 바로 교정할 수도 있습니다.
+                            같은 날·같은 센터에서 교정 특강과 저항제로 훈련반을
+                            목표에 맞게 선택할 수 있습니다.
                           </p>
                           <div className="space-y-2.5 sm:space-y-3">
                             <h3 className="text-xl sm:text-[1.625rem] font-bold tracking-tight text-gray-950 leading-[1.4] break-keep">
@@ -5089,7 +5147,7 @@ export default function SwimmingClassPage() {
                   </h3>
                   <p className="mt-1.5 text-sm sm:text-[15px] font-medium leading-6 text-gray-600">
                     {isFishtankEntry
-                      ? "지역을 고른 뒤, 저항 진단 프로그램 또는 수영 특강 중 원하는 프로그램을 신청하세요."
+                      ? "지역을 고른 뒤, 교정 특강 또는 저항제로 훈련반 중 원하는 수업을 신청하세요."
                       : "서울·경기·부산·대구 등 전국 주요 도시에서 진행하는 스윔잇 저항 교정 특강. 가까운 지역의 특강 일정을 확인하고 내 수영의 문제를 찾아보세요."}
                   </p>
                   <CompanionDiscountHint
@@ -5747,6 +5805,17 @@ export default function SwimmingClassPage() {
                                 />
                               </div>
                             ) : null}
+                            {classItem.addonSpecialClass?.specialType ===
+                            "training-2h" ? (
+                              <div className="mb-4 space-y-2">
+                                <TrainingSpecialBlock
+                                  offer={classItem.addonSpecialClass}
+                                  badge={getAvailabilityBadge(
+                                    getTrainingEnrollmentKey(classItem),
+                                  )}
+                                />
+                              </div>
+                            ) : null}
                               </>
                             )}
 
@@ -5833,27 +5902,30 @@ export default function SwimmingClassPage() {
                                       event.stopPropagation();
                                       openScheduleRegistration(
                                         classItem,
-                                        true,
-                                      );
-                                    }}
-                                  >
-                                    저항 진단 프로그램 예약하기
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="lg"
-                                    variant="outline"
-                                    className="w-full text-sm sm:text-base font-bold"
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      openScheduleRegistration(
-                                        classItem,
                                         false,
                                       );
                                     }}
                                   >
-                                    수영 특강 예약하기
+                                    교정 특강 예약하기
                                   </Button>
+                                  {classItem.addonSpecialClass?.specialType ===
+                                  "training-2h" ? (
+                                    <Button
+                                      type="button"
+                                      size="lg"
+                                      variant="outline"
+                                      className="w-full text-sm sm:text-base font-bold"
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        openScheduleRegistration(
+                                          classItem,
+                                          false,
+                                        );
+                                      }}
+                                    >
+                                      훈련반 예약하기
+                                    </Button>
+                                  ) : null}
                                 </div>
                               ) : null}
                               {isFishtankEntry && classItem.specialClass ? (
@@ -5894,7 +5966,7 @@ export default function SwimmingClassPage() {
                 <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4 sm:p-5">
                   <p className="text-base sm:text-lg font-bold text-gray-900 mb-2">
                     {isFishtankEntry
-                      ? "📌 일정을 고르셨다면, 저항 진단 프로그램을 예약하세요"
+                      ? "📌 일정을 고르셨다면, 교정 특강 또는 훈련반을 신청하세요"
                       : "가까운 지역 특강 일정을 확인하고, 내 수영의 문제를 찾아보세요."}
                   </p>
                   <div className="mt-3">
@@ -5946,13 +6018,16 @@ export default function SwimmingClassPage() {
                       onClick={() => {
                         console.log("[CTA] fishtank 하단 고정 버튼 클릭");
                         if (selectedScheduleClass) {
-                          openScheduleRegistration(selectedScheduleClass, true);
+                          openScheduleRegistration(
+                            selectedScheduleClass,
+                            false,
+                          );
                         } else {
                           scrollToScheduleSection("fishtank-fixed-bottom");
                         }
                       }}
                     >
-                      저항 진단 프로그램 예약하기
+                      특강·훈련반 신청하기
                     </Button>
                   </div>
                 </div>
@@ -7675,19 +7750,9 @@ export default function SwimmingClassPage() {
                                   const isFull = isClassFull(classKey);
                                   const isSelected =
                                     selectedTimeSlot?.name === classKey;
-                                  const trainingAdvanceOpen =
-                                    isDecOrJanAdvanceOpen(
-                                      selectedScheduleForPayment,
-                                    );
-                                  const trainingOpenDiscount =
-                                    hasDecOrJanOpenDiscount(
-                                      selectedScheduleForPayment,
-                                    );
                                   console.log("[훈련반] 선택 카드 표시:", {
                                     classKey,
-                                    trainingAdvanceOpen,
-                                    trainingOpenDiscount,
-                                    price: addon.price,
+                                    price: TRAINING_PRICE,
                                   });
                                   return (
                                     <button
@@ -7696,7 +7761,7 @@ export default function SwimmingClassPage() {
                                       onClick={() => {
                                         console.log("[선택] 저항제로 훈련반:", {
                                           className: classKey,
-                                          price: addon.price,
+                                          price: TRAINING_PRICE,
                                           remaining:
                                             availabilityBadge.remaining,
                                         });
@@ -7710,16 +7775,13 @@ export default function SwimmingClassPage() {
                                             "~",
                                             " ~ ",
                                           ),
-                                          price:
-                                            trainingAdvanceOpen ||
-                                            trainingOpenDiscount
-                                              ? TRAINING_PRICE
-                                              : addon.price,
+                                          // 훈련반은 교정 특강 할인 미적용 · 50,000원 고정
+                                          price: TRAINING_PRICE,
                                           isWaitlist: isFull,
                                           available: !isFull,
                                           productName:
                                             option?.name ||
-                                            TRAINING_DISPLAY_NAME,
+                                            TRAINING_CLASS_NAME,
                                         });
                                         setStep(3);
                                         scrollToApplicantInfo();
@@ -7733,8 +7795,10 @@ export default function SwimmingClassPage() {
                                       <div>
                                         <div className="text-base font-bold text-gray-900">
                                           {(option?.icon || "🏊") + " "}
-                                          {option?.name ||
-                                            TRAINING_DISPLAY_NAME}
+                                          {option?.name || TRAINING_CLASS_NAME}
+                                        </div>
+                                        <div className="mt-1 text-xs font-semibold text-slate-600">
+                                          {TRAINING_DISPLAY_NAME} · 고급·연수반
                                         </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
                                           {option?.short ||
@@ -7742,40 +7806,17 @@ export default function SwimmingClassPage() {
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel
-                                            reservationOnly={
-                                              trainingAdvanceOpen
-                                            }
-                                            reservationBenefit={
-                                              trainingAdvanceOpen ||
-                                              trainingOpenDiscount
-                                            }
-                                            reservationOnlyTitle="사전예약"
-                                            reservationOnlyHint={getAdvanceDiscountUntilHint(
-                                              selectedScheduleForPayment,
-                                            )}
-                                            advanceListPrice={
-                                              trainingAdvanceOpen
-                                                ? TRAINING_PRICE
-                                                : undefined
-                                            }
-                                            price={
-                                              trainingAdvanceOpen ||
-                                              trainingOpenDiscount
-                                                ? TRAINING_PRICE
-                                                : addon.price
-                                            }
+                                            price={TRAINING_PRICE}
                                             originalPrice={TRAINING_PRICE}
-                                            badge={
-                                              addon.promoLabel || "훈련반"
-                                            }
+                                            badge="50,000원"
                                           />
                                         </div>
                                       </div>
                                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-xs font-bold text-blue-700">
-                                          자유형 · 코치 1명당 최대{" "}
+                                          자유형 · 최대{" "}
                                           {addon.capacity || TRAINING_CAPACITY}
-                                          명
+                                          명 · 50,000원
                                         </span>
                                         <span
                                           className={getAvailabilityBadgeClassName(

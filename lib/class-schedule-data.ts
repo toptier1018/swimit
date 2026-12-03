@@ -109,6 +109,7 @@ export const START_TURN_SPECIAL_EUNPYEONG_JAN16 =
 export const TRAINING_CLASS_KEY = "훈련";
 export const TRAINING_SHEET_LABEL = "훈련";
 export const TRAINING_DISPLAY_NAME = "저항제로 훈련반";
+export const TRAINING_CLASS_NAME = "자유형 물속 자세 훈련반";
 export const TRAINING_SESSION = "1부 특강";
 export const TRAINING_CAPACITY = 14;
 export const TRAINING_PRICE = 50000;
@@ -119,19 +120,21 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
   timeLabel: "14:00~16:00",
   price: TRAINING_PRICE,
   capacity: TRAINING_CAPACITY,
+  /** 교정 특강 5,000원 할인과 별도 — 훈련반은 임의 할인 없음 */
+  noExtraDiscount: true,
   badgeEn: "TRAINING",
-  promoLabel: "자유형 훈련반",
+  promoLabel: "50,000원",
   summary:
-    "고급·연수반 중심 · 영법별 단계별 드릴 훈련 · 코치 1명당 최대 14명",
+    "고급·연수반 중심 · 코치 입수 및 단계별 드릴·반복 훈련 · 코치 1명당 최대 14명",
   detail:
-    "자유형 100m 연속 수영이 가능하고, 신청 영법의 기본 동작으로 반복 훈련에 참여할 수 있는 분. ※ 약 1,500m는 수업 목표 거리이며, 쉬지 않고 완주해야 하는 기준은 아닙니다.",
+    "자유형 100m 연속 수영이 가능하고, 신청 영법의 기본 동작으로 반복 훈련에 참여할 수 있는 분. ※ 약 1,500m는 수업 목표 거리이며, 쉬지 않고 완주해야 하는 기준은 아닙니다. 2027년 1월에는 자유형 훈련반만 운영합니다.",
   classes: [
     {
       key: TRAINING_CLASS_KEY,
-      name: "자유형 훈련반",
+      name: TRAINING_CLASS_NAME,
       icon: "🏊",
       flow: "단계별 드릴 → 장거리 연결 · 약 1,500m 목표",
-      short: "자유형 100m 연속 가능 · 코치 1명당 최대 14명",
+      short: "자유형 100m 연속 가능 · 코치 1명당 최대 14명 · 50,000원",
     },
   ],
 };
@@ -615,8 +618,8 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     address: "부산광역시 부산진구 백양관문로 20 현대빌딩 지하 1, 2층",
     spots: "영법 각 7명 · 훈련반 14명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간) · 자유형·평영·접영",
-      "1부 저항제로 훈련반 · 14:00~16:00 (자유형 · 진단 미운영)",
+      "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 최대 14명 (자유형)",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
@@ -651,8 +654,8 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     address: "서울특별시 양천구 목동서로 130 목동스포츠센터",
     spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간) · 자유형·평영·접영",
-      "1부 저항제로 훈련반 · 14:00~16:00 (자유형 · 진단 미운영)",
+      "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 최대 14명 (자유형)",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,

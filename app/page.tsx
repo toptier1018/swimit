@@ -593,11 +593,11 @@ const TrainingSpecialBlock = ({
         {(option?.icon ? `${option.icon} ` : "") +
           (option?.name || TRAINING_CLASS_NAME)}
       </p>
-      <p className="mt-0.5 text-xs font-semibold text-slate-700">
-        {TRAINING_DISPLAY_NAME}
+      <p className="mt-0.5 text-xs leading-5 text-gray-600">
+        교정반 2회 이상·고급·연수반
       </p>
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
-        {option?.short || "코치 1명당 최대 14명 · 단계별 드릴·반복 훈련"}
+        코치 1명당 최대 {offer.capacity || TRAINING_CAPACITY}명
       </p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
         <span className="text-sm font-extrabold text-blue-800">
@@ -7678,13 +7678,12 @@ export default function SwimmingClassPage() {
                                           {(option?.icon || "🏊") + " "}
                                           {option?.name || TRAINING_CLASS_NAME}
                                         </div>
-                                        <div className="mt-1 text-xs font-semibold text-slate-600">
-                                          {TRAINING_DISPLAY_NAME} · 교정반 2회
-                                          이상·고급·연수반
-                                        </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          {option?.short ||
-                                            "코치 1명당 최대 14명 · 단계별 드릴·반복 훈련"}
+                                          교정반 2회 이상·고급·연수반
+                                        </div>
+                                        <div className="mt-1 text-sm leading-5 text-gray-600">
+                                          코치 1명당 최대{" "}
+                                          {addon.capacity || TRAINING_CAPACITY}명
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel

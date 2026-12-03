@@ -134,7 +134,7 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
       name: TRAINING_CLASS_NAME,
       icon: "🏊",
       flow: "단계별 드릴 → 장거리 연결 · 약 1,500m 목표",
-      short: "교정반 2회 이상·고급·연수반 · 코치 1명당 최대 14명",
+      short: "코치 1명당 최대 14명",
     },
   ],
 };

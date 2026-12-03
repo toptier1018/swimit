@@ -580,7 +580,7 @@ const TrainingSpecialBlock = ({
             {offer.badgeEn || "TRAINING"}
           </span>
           <span className="text-[11px] font-semibold text-gray-500">
-            · 고급·연수반
+            · 교정반 2회 이상·고급·연수반
           </span>
         </div>
         {badge ? (
@@ -597,8 +597,7 @@ const TrainingSpecialBlock = ({
         {TRAINING_DISPLAY_NAME}
       </p>
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
-        {option?.short ||
-          "자유형 100m 연속 · 코치 1명당 최대 14명 · 50,000원"}
+        {option?.short || "코치 1명당 최대 14명 · 단계별 드릴·반복 훈련"}
       </p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
         <span className="text-sm font-extrabold text-blue-800">
@@ -608,119 +607,7 @@ const TrainingSpecialBlock = ({
           {offer.timeLabel} · 최대 {offer.capacity || TRAINING_CAPACITY}명
         </span>
       </p>
-      <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
-        교정 특강 할인과 별도 · 50,000원 고정
-      </p>
     </div>
-  );
-};
-
-/** 진단 소개 다음, 일정 안내 직전. 11/29 동탄 3시간 집중반만 안내합니다. */
-const DongtanIntensivePromo = ({ onViewSchedule }: { onViewSchedule: () => void }) => {
-  const offer = CLASS_SCHEDULES.find((item) => item.id === 27)?.specialClass;
-  if (!offer) return null;
-  const showOpenDiscount = hasNovemberOpenDiscount({ year: 2026, month: 11 });
-  const benefitPrice = offer.price - NOVEMBER_BENEFIT_AMOUNT;
-  console.log("[3시간집중] 동탄 홍보 섹션 표시", {
-    price: offer.price,
-    benefitPrice,
-    showOpenDiscount,
-  });
-  return (
-    <section className="order-3 mt-6 w-full scroll-mt-4 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="mx-auto max-w-4xl space-y-5">
-        <header className="space-y-3">
-          <p className="break-keep text-[11px] font-bold tracking-wide text-blue-700 sm:text-sm">
-            11월 29일 동탄 · 영법별 장거리 집중 특강
-          </p>
-          <h3 className="break-keep text-[1.35rem] font-bold leading-[1.35] tracking-tight text-gray-950 sm:text-2xl sm:leading-snug">
-            영법만 좋아져서는
-            <br />
-            수영이 완성되지 않습니다.
-          </h3>
-          <p className="break-keep text-[13px] font-semibold leading-6 text-blue-900 sm:text-[15px] sm:leading-7">
-            저항 교정과 출발부터 턴, 다시 속도를 붙이는 것까지
-            <br />
-            한 가지 영법을 장거리로 이어갈 수 있도록 연결합니다.
-          </p>
-        </header>
-
-        <div
-          className={`grid gap-2.5 md:gap-3 ${
-            offer.classes.length <= 2 ? "md:grid-cols-2" : "md:grid-cols-3"
-          }`}
-        >
-          {offer.classes.map((item) => (
-            <div key={item.key} className="rounded-xl bg-blue-50/60 px-3.5 py-3">
-              <p className="break-keep text-[13px] font-bold text-gray-950 sm:text-sm">
-                <span aria-hidden>{(item.icon || INTENSIVE_STROKE_ICON[item.key] || "") + " "}</span>
-                {item.name}
-              </p>
-              <p className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-[12px] font-semibold leading-5 text-blue-900 sm:text-xs">
-                {item.flow.split(" → ").map((step, index) => (
-                  <span key={`${item.key}-${step}`} className="inline-flex items-center gap-1">
-                    {index > 0 ? (
-                      <span className="text-blue-300" aria-hidden>
-                        →
-                      </span>
-                    ) : null}
-                    <span className="break-keep">{step}</span>
-                  </span>
-                ))}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-xl border border-blue-100 bg-blue-50/40 px-4 py-4 sm:px-5 sm:py-5">
-          <p className="text-[13px] font-bold text-gray-800 sm:text-sm">
-            영법별 장거리 집중 특강
-          </p>
-          {showOpenDiscount ? (
-            <>
-              <p className="mt-1 text-xs text-gray-500 line-through decoration-gray-400 sm:text-sm">
-                {offer.price.toLocaleString()}원
-              </p>
-              <p className="mt-2.5 text-[11px] font-bold tracking-wide text-blue-700 sm:text-xs">
-                오픈 혜택 적용 시
-              </p>
-              <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl">
-                {benefitPrice.toLocaleString()}
-                <span className="ml-0.5 text-base font-extrabold sm:text-xl">
-                  원
-                </span>
-              </p>
-              <p className="mt-1.5 inline-flex rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-blue-800 shadow-sm sm:text-xs">
-                5,000원 할인 · 10월 15일까지
-              </p>
-              <p className="mt-2.5 break-keep text-[11px] leading-5 text-gray-600 sm:text-xs sm:leading-5">
-                ※ 다른 할인·쿠폰과 중복 적용 불가
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl">
-                {offer.price.toLocaleString()}
-                <span className="ml-0.5 text-base font-extrabold sm:text-xl">
-                  원
-                </span>
-              </p>
-              <p className="mt-2.5 break-keep text-[11px] leading-5 text-gray-600 sm:text-xs sm:leading-5">
-                동반 할인도 5,000원 · 두 할인은 중복 불가
-              </p>
-            </>
-          )}
-        </div>
-
-        <Button
-          type="button"
-          className="h-12 w-full text-[15px] font-bold sm:h-11 sm:text-base"
-          onClick={onViewSchedule}
-        >
-          11월 29일 동탄 장거리 집중반 보기 ↓
-        </Button>
-      </div>
-    </section>
   );
 };
 
@@ -5025,14 +4912,18 @@ export default function SwimmingClassPage() {
                 </CardContent>
               </Card>
 
-              {/* CTA Copy Section */}
+              {/* CTA Copy Section — 저항제로 교정 특강 전용 안내 */}
               <div className="order-5 mt-6 w-full rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:p-5">
+                <p className="mb-2 inline-flex rounded-md border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold tracking-wide text-blue-700 sm:text-xs">
+                  저항제로 교정 특강
+                </p>
                 <p className="mb-3 text-[17px] font-bold leading-6 text-blue-900 sm:text-lg">
                   그냥 동작만 배우고 끝나는 특강이 아닙니다.
                 </p>
                 <div className="space-y-3 text-sm leading-6 sm:text-[15px] sm:leading-7">
                   <p className="break-keep text-gray-900">
-                    스윔잇은 수중 촬영을 통해 왜 저항이 생기는지부터 확인합니다.
+                    스윔잇 교정 특강은 수중 촬영을 통해 왜 저항이 생기는지부터
+                    확인합니다.
                   </p>
                   <p className="break-keep text-gray-700">
                     레인당 최대 7명 소수 정예로 운영해 한 사람 한 사람의 자세와
@@ -5042,6 +4933,11 @@ export default function SwimmingClassPage() {
                     수업 후에는 Before/After 영상을 바탕으로 1:1 영상 피드백을
                     제공해, 혼자 수영할 때도 무엇을 연습해야 하는지 알 수 있도록
                     돕습니다.
+                  </p>
+                  <p className="break-keep text-xs leading-5 text-slate-600">
+                    ※ 수중 촬영 · Before/After · 1:1 영상 피드백은 교정 특강
+                    구성입니다. 저항제로 훈련반은 드릴·반복 훈련 중심으로
+                    운영합니다.
                   </p>
                 </div>
               </div>
@@ -5118,21 +5014,6 @@ export default function SwimmingClassPage() {
                 showWaitlist={!isFishtankEntry}
                 onViewWaitlist={scrollToNovemberSchedules}
               />
-
-              {!isFishtankEntry ? (
-                <DongtanIntensivePromo
-                  onViewSchedule={() => {
-                    console.log("[3시간집중] 홍보 버튼 → 11/29 동탄 일정 카드");
-                    setSelectedScheduleRegion("동탄");
-                    window.setTimeout(() => {
-                      document.getElementById("schedule-class-27")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }, 80);
-                  }}
-                />
-              ) : null}
 
               {/* Schedule & Region Notice (Step 1) */}
               <section
@@ -7798,17 +7679,17 @@ export default function SwimmingClassPage() {
                                           {option?.name || TRAINING_CLASS_NAME}
                                         </div>
                                         <div className="mt-1 text-xs font-semibold text-slate-600">
-                                          {TRAINING_DISPLAY_NAME} · 고급·연수반
+                                          {TRAINING_DISPLAY_NAME} · 교정반 2회
+                                          이상·고급·연수반
                                         </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
                                           {option?.short ||
-                                            "자유형 100m 연속 · 약 1,500m 목표"}
+                                            "코치 1명당 최대 14명 · 단계별 드릴·반복 훈련"}
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel
                                             price={TRAINING_PRICE}
                                             originalPrice={TRAINING_PRICE}
-                                            badge="50,000원"
                                           />
                                         </div>
                                       </div>
@@ -7816,7 +7697,7 @@ export default function SwimmingClassPage() {
                                         <span className="text-xs font-bold text-blue-700">
                                           자유형 · 최대{" "}
                                           {addon.capacity || TRAINING_CAPACITY}
-                                          명 · 50,000원
+                                          명
                                         </span>
                                         <span
                                           className={getAvailabilityBadgeClassName(

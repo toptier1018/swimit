@@ -48,20 +48,6 @@ export function CompanionDiscountPromo({
             <span className="text-blue-800">5,000원 할인</span>받는{" "}
             {showWaitlist ? "2가지 방법" : "방법"}
           </h3>
-          <p className="break-keep text-[13px] leading-6 text-gray-700 sm:text-sm sm:leading-6">
-            2시간 특강, 영법별 장거리 집중 특강
-            <br />
-            결제 금액에서{" "}
-            <span className="font-bold text-blue-800">5,000원 할인</span>
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-md border border-blue-100 bg-blue-50/80 px-2.5 py-1 text-[11px] font-medium leading-4 text-blue-800 sm:text-xs">
-              할인 대상 특강에 적용
-            </span>
-            <span className="rounded-md border border-blue-100 bg-blue-50/80 px-2.5 py-1 text-[11px] font-medium leading-4 text-blue-800 sm:text-xs">
-              할인 중복 적용 불가
-            </span>
-          </div>
         </header>
 
         {/* 2~4. 동반 할인 / 예약대기 — 모바일은 세로로 자연스럽게 */}
@@ -204,7 +190,6 @@ export function CompanionDiscountPromo({
         </div>
 
         <div className="space-y-1 border-t border-blue-50 pt-1 text-[11px] leading-5 text-gray-500 sm:text-xs">
-          <p>※ 할인 대상 특강에 적용</p>
           <p>※ 두 할인 및 다른 쿠폰 중복 적용 불가</p>
         </div>
 
@@ -264,9 +249,6 @@ export function CompanionDiscountPromo({
                 <div className="space-y-2.5 border-t border-blue-100/80 pt-4">
                   <p className="font-bold text-blue-900">[유의사항]</p>
                   <ul className="space-y-2 text-gray-700">
-                    <li className="break-keep">
-                      · 할인 대상 특강에 적용됩니다.
-                    </li>
                     <li>· 1인 1회 적용</li>
                     <li className="break-keep">
                       · 다른 할인·쿠폰과 중복 적용되지 않습니다.
@@ -317,7 +299,6 @@ export function CompanionDiscountHint({
       <span aria-hidden>👥</span>
       <span className="break-keep">
         수친·가족과 함께 신청하면 각각 5,000원 할인
-        <span className="font-medium text-blue-700/80"> (할인 대상 특강)</span>
       </span>
     </button>
   );

@@ -52,6 +52,7 @@ export function ProgramFitCompareSection({
             <li>· 초급·중급 중심</li>
             <li>· 코치 입수 및 개인별 직접 교정</li>
             <li>· 코치 1명당 최대 7명</li>
+            <li>· 수중 촬영 · Before/After · 1:1 영상 피드백</li>
           </ul>
           <Button
             type="button"
@@ -74,7 +75,7 @@ export function ProgramFitCompareSection({
             배운 동작을 반복해서 익히고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 고급·연수반 중심</li>
+            <li>· 고급·연수반·교정 특강 2회 이상 수강자</li>
             <li>· 코치 입수 및 단계별 드릴·반복 훈련</li>
             <li>· 코치 1명당 최대 14명</li>
           </ul>
@@ -96,7 +97,7 @@ export function ProgramFitCompareSection({
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
         <p className="text-sm font-bold text-gray-950">훈련반 참가 기준</p>
         <p className="break-keep text-sm leading-6 text-gray-700">
-          자유형 100m 연속 수영이 가능하고,
+          고급·연수반 또는 교정 특강 2회 이상 수강자
           <br />
           신청 영법의 기본 동작으로
           <br />
@@ -108,7 +109,7 @@ export function ProgramFitCompareSection({
           쉬지 않고 완주해야 하는 기준은 아닙니다.
         </p>
         <p className="break-keep text-xs font-semibold leading-5 text-blue-800">
-          2027년 1월에는 자유형 훈련반만 운영합니다.
+          매달 훈련 영법이 달라집니다. 예) 1월 자유형 2월 접영 3월 평영
         </p>
       </div>
     </section>

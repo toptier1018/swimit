@@ -122,7 +122,7 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
   badgeEn: "TRAINING",
   promoLabel: "자유형 훈련반",
   summary:
-    "고급·연수반 중심 · 코치 입수 및 영법별 단계별 드릴 훈련 · 코치 1명당 최대 14명",
+    "고급·연수반 중심 · 영법별 단계별 드릴 훈련 · 코치 1명당 최대 14명",
   detail:
     "자유형 100m 연속 수영이 가능하고, 신청 영법의 기본 동작으로 반복 훈련에 참여할 수 있는 분. ※ 약 1,500m는 수업 목표 거리이며, 쉬지 않고 완주해야 하는 기준은 아닙니다.",
   classes: [

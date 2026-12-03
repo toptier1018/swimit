@@ -71,13 +71,24 @@ export function ProgramFitCompareSection({
           <p className="text-xs font-bold tracking-wide text-slate-700">
             저항제로 훈련반
           </p>
-          <p className="mt-1 break-keep text-[15px] font-bold text-gray-950 sm:text-base">
-            한 가지 영법을 깊이 있게 훈련하고 싶다면
+          <p className="mt-1 break-keep text-[15px] font-bold leading-snug text-gray-950 sm:text-base">
+            알고 있는 수영에서,
+            <br />
+            몸에 익힌 수영으로.
+          </p>
+          <p className="mt-2 break-keep text-sm leading-6 text-gray-700">
+            머리로는 이해했지만 몸이 따라주지 않으신가요?
+            <br />
+            평소 수영 강습에서 충분히 하지 못했던
+            <br className="sm:hidden" />
+            드릴과 반복 훈련을 통해
+            <br />
+            한 가지 영법을 깊이 있게 익혀보세요.
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
             <li>· 한 가지 영법 120분 집중 훈련</li>
             <li>· 코치 직접 입수 및 단계별 드릴 지도</li>
-            <li>· 올바른 수영 감각을 익히는 반복 훈련</li>
+            <li>· 저항을 줄이는 수영 감각과 반복 훈련</li>
             <li>· 코치 1명당 최대 14명</li>
           </ul>
           <Button
@@ -95,20 +106,36 @@ export function ProgramFitCompareSection({
         </div>
       </div>
 
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 sm:px-4 sm:py-4">
+        <p className="text-sm font-bold text-gray-950">훈련반을 개설한 이유</p>
+        <p className="break-keep text-sm leading-6 text-gray-700">
+          스윔잇 특강 이후 회원님들께서 남겨주신 의견에는
+          <br className="sm:hidden" />
+          이런 고민들이 있었습니다.
+        </p>
+        <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">
+          <li>· 한 번의 수업으로는 배운 동작을 익히기 어려워요.</li>
+          <li>· 감각을 잡을 수 있도록 반복 연습을 많이 하고 싶어요.</li>
+          <li>· 일반 수영 강습에서 배우기 어려운 드릴을 연습하고 싶어요.</li>
+        </ul>
+        <p className="break-keep text-sm leading-6 text-gray-800">
+          이러한 고민을 해결하는 데 도움을 드리고자
+          <br className="sm:hidden" />
+          저항제로 훈련반을 준비했습니다.
+        </p>
+      </div>
+
       <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50/40 px-3.5 py-3.5">
         <p className="text-sm font-bold text-gray-950">훈련반 추천 대상</p>
         <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">
-          <li>
-            · 평소 수영 강습에서 부족했던 드릴을
-            <br className="sm:hidden" />
-            집중적으로 연습하고 싶은 분
-          </li>
-          <li>· 더 편하고 효율적으로 수영하고 싶은 분</li>
+          <li>· 한 가지 영법을 깊이 있게 연습하고 싶은 분</li>
+          <li>· 체계적인 드릴과 훈련 방법을 배우고 싶은 분</li>
+          <li>· 힘을 덜 쓰고 더 효율적으로 수영하고 싶은 분</li>
           <li>· 특강에서 배운 동작을 몸에 익히고 싶은 분</li>
         </ul>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3.5">
         <p className="text-sm font-bold text-gray-950">훈련반 참가 기준</p>
         <p className="break-keep text-sm leading-6 text-gray-700">
           신청 영법의 기본 동작이 가능하고
@@ -119,13 +146,18 @@ export function ProgramFitCompareSection({
           ※ 기존 특강 수강 여부와 관계없이 참여 가능합니다.
         </p>
         <p className="break-keep text-xs leading-5 text-slate-600">
+          ※ 개인별 자세 교정보다는 단계별 드릴과
+          <br className="sm:hidden" />
+          반복 훈련을 중심으로 진행합니다.
+        </p>
+        <p className="break-keep text-xs leading-5 text-slate-600">
           ※ 약 1,500m는 수업 목표 거리이며,
           <br />
           쉬지 않고 완주해야 하는 기준은 아닙니다.
         </p>
       </div>
 
-      <div className="space-y-1 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+      <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
         <p className="break-keep text-sm font-semibold leading-6 text-blue-800">
           매달 한 가지 영법을 집중적으로 훈련합니다.
         </p>

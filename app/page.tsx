@@ -1406,7 +1406,8 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
   34: TIMETABLE_MOKDONG_SEPTEMBER, // 1/24 목동 (특강+진단 14:00~16:00)
   35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 3시간 집중 + 진단 2시간 (12/27과 동일)
-  29: TIMETABLE_EUNPYEONG_DECEMBER, // 12/12 은평 (자유형·평영·접영 + 스타트)
+  // 29: 은평 12/12 취소 — TIMETABLE 보관만 (목록 미노출)
+  // 29: TIMETABLE_EUNPYEONG_DECEMBER,
   30: TIMETABLE_SONGPA_DECEMBER, // 12/19 송파 (특강+진단)
   31: TIMETABLE_MOKDONG_SEPTEMBER, // 12/20 목동 (특강+진단)
   32: TIMETABLE_DONGTAN_DEC27, // 12/27 동탄 3시간 집중 + 진단 2시간
@@ -2221,7 +2222,7 @@ export default function SwimmingClassPage() {
         "영법별 장거리 집중 14:00~17:00 · 115,000원 · 자유형·접영 (평영 미운영)",
     });
     console.log("[특강일정] 12월 일정 추가", {
-      "은평 12/12": "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외)",
+      "은평 12/12": "일정 취소 (모집 중단)",
       "송파 12/19": "특강+진단 17:15~19:15",
       "목동 12/20": "특강+진단 14:00~16:00 · 접영 14명",
       "동탄 12/27":

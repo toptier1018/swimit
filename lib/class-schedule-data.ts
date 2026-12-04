@@ -138,6 +138,12 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
   ],
 };
 
+/** 송파 1/23 — 특강과 동일 시간대(17:15~19:15) */
+export const TRAINING_SPECIAL_FREESTYLE_SONGPA: SpecialClassInfo = {
+  ...TRAINING_SPECIAL_FREESTYLE,
+  timeLabel: "17:15~19:15",
+};
+
 const DONGTAN_INTENSIVE_3H_CLASSES: SpecialClassInfo["classes"] = [
   {
     key: "자유형",
@@ -651,11 +657,13 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "헬스보이짐",
     address: "서울특별시 송파구 송파대로 260 제일 오피스텔 B1~B3",
-    spots: "영법 각 7명 (진단 미운영)",
+    spots: "영법 각 7명 · 훈련반 14명 (진단 미운영)",
     scheduleSummaryLines: [
       "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
+      "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
     ],
-    badge: "특강 운영",
+    badge: "특강 + 훈련반",
+    addonSpecialClass: TRAINING_SPECIAL_FREESTYLE_SONGPA,
   },
   {
     id: 34,
@@ -846,11 +854,12 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[송파 12/19] 1부 특강 평영": 7,
   "[송파 12/19] 1부 특강 접영": 7,
   "[송파 12/19] 1부 진단": 14,
-  // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) · 진단 신규 미운영 · 사전등록 할인
+  // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) + 훈련반 · 진단 신규 미운영 · 사전등록 할인
   "[송파 1/23] 1부 특강 자유형": 7,
   "[송파 1/23] 1부 특강 평영": 7,
   "[송파 1/23] 1부 특강 접영": 7,
   "[송파 1/23] 1부 진단": 0,
+  "[송파 1/23] 1부 특강 훈련": TRAINING_CAPACITY,
   // 목동 12/20 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
   "[목동 12/20] 1부 특강 자유형": 0,
   "[목동 12/20] 1부 특강 평영": 0,

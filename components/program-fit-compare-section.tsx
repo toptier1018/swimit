@@ -131,11 +131,6 @@ export function ProgramFitCompareSection({
           <br className="sm:hidden" />
           반복 훈련을 중심으로 진행합니다.
         </p>
-        <p className="break-keep text-xs leading-5 text-slate-600">
-          ※ 약 1,500m는 수업 목표 거리이며,
-          <br />
-          쉬지 않고 완주해야 하는 기준은 아닙니다.
-        </p>
       </div>
 
       <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">

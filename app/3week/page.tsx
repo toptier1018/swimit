@@ -230,34 +230,48 @@ export default function ThreeWeekApplyPage() {
             <p className="text-sm font-bold text-gray-950">
               {coach} 코치 3주 커리큘럼
             </p>
-            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!.map(
-              (session) => (
-                <div
-                  key={session.week}
-                  className="rounded-lg border border-white bg-white px-3 py-2.5"
-                >
-                  <p className="text-xs font-bold text-blue-700">
-                    {session.week}회차
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+              .programTitle ? (
+              <p className="break-keep text-sm font-semibold leading-6 text-blue-800">
+                {
+                  THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                    .programTitle
+                }
+              </p>
+            ) : null}
+            {THREE_WEEK_CURRICULUM_BY_COACH[
+              coach as ThreeWeekCoach
+            ]!.sessions.map((session) => (
+              <div
+                key={session.week}
+                className="rounded-lg border border-white bg-white px-3 py-2.5"
+              >
+                <p className="text-xs font-bold text-blue-700">
+                  {session.week}주차
+                </p>
+                <p className="mt-1 break-keep text-sm font-semibold text-gray-950">
+                  {session.title}
+                </p>
+                {session.subtitle ? (
+                  <p className="mt-0.5 break-keep text-xs font-medium text-gray-600">
+                    주제: {session.subtitle}
                   </p>
-                  <p className="mt-1 break-keep text-sm font-semibold text-gray-950">
-                    {session.title}
+                ) : null}
+                {session.description ? (
+                  <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                    {session.description}
                   </p>
-                  {session.subtitle ? (
-                    <p className="mt-0.5 break-keep text-xs text-gray-500">
-                      {session.subtitle}
-                    </p>
-                  ) : null}
-                  <p className="mt-2 text-xs font-semibold text-gray-700">
-                    교정내용
-                  </p>
-                  <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
-                    {session.focus.map((item) => (
-                      <li key={item}>· {item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ),
-            )}
+                ) : null}
+                <p className="mt-2 text-xs font-semibold text-gray-700">
+                  교정내용
+                </p>
+                <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
+                  {session.focus.map((item) => (
+                    <li key={item}>· {item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         ) : coach ? (
           <p className="mt-2 break-keep text-xs text-gray-500">

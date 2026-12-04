@@ -26,32 +26,89 @@ export type ThreeWeekCurriculumSession = {
   week: number;
   title: string;
   subtitle?: string;
+  description?: string;
   focus: string[];
+};
+
+export type ThreeWeekCoachCurriculum = {
+  programTitle?: string;
+  sessions: ThreeWeekCurriculumSession[];
 };
 
 /** 코치별 3주 커리큘럼 — 신청 페이지에서 코치 선택 시 표시 */
 export const THREE_WEEK_CURRICULUM_BY_COACH: Partial<
-  Record<ThreeWeekCoach, ThreeWeekCurriculumSession[]>
+  Record<ThreeWeekCoach, ThreeWeekCoachCurriculum>
 > = {
-  준희: [
-    {
-      week: 1,
-      title: "자유형의 기본기 & 내 몸의 이해",
-      focus: ["스컬링", "킥연습", "풀 동작"],
-    },
-    {
-      week: 2,
-      title: "평영 팔돌리기",
-      subtitle: "평영의 이해와 평영의 기본기 활용",
-      focus: ["물잡기", "상체 쓰는방법", "호흡법"],
-    },
-    {
-      week: 3,
-      title: "평영 타이밍, 킥 교정",
-      subtitle: "평영의 이해와 평영의 기본기 활용",
-      focus: ["킥풀타이밍 맞추기", "킥 교정", "글라이딩 이용하는 꿀팁"],
-    },
-  ],
+  준희: {
+    sessions: [
+      {
+        week: 1,
+        title: "자유형의 기본기 & 내 몸의 이해",
+        focus: ["스컬링", "킥연습", "풀 동작"],
+      },
+      {
+        week: 2,
+        title: "평영 팔돌리기",
+        subtitle: "평영의 이해와 평영의 기본기 활용",
+        focus: ["물잡기", "상체 쓰는방법", "호흡법"],
+      },
+      {
+        week: 3,
+        title: "평영 타이밍, 킥 교정",
+        subtitle: "평영의 이해와 평영의 기본기 활용",
+        focus: ["킥풀타이밍 맞추기", "킥 교정", "글라이딩 이용하는 꿀팁"],
+      },
+    ],
+  },
+  정민: {
+    programTitle: "장거리 수영 단계적으로 완성시키기",
+    sessions: [
+      {
+        week: 1,
+        title: "저항을 줄이는 자유형 자세",
+        subtitle: "물을 가르는 자세 만들기",
+        description:
+          "장거리 수영에서 체력 소모를 줄이기 위한 기본 자세 교정",
+        focus: [
+          "머리를 들지 않고 수평 자세 유지하기",
+          "롤링 자세 안됨 / 과도한 롤링 방지",
+          "입수 시 중심선 유지하기",
+          "머리 포지션: 머리 위치, 시선",
+          "몸 밸런스: 수평 자세, 하체 가라앉음 교정",
+          "로테이션: 롤링",
+          "호흡: 머리 들림, 좌우 밸런스",
+        ],
+      },
+      {
+        week: 2,
+        title: "추진력을 만드는 자유형",
+        subtitle: "힘을 효율적으로 전달하는 스트로크",
+        description: "물을 효과적으로 잡고 밀어내는 기술 배우기",
+        focus: [
+          "팔꿈치가 무너지지 않는 캐치",
+          "손바닥과 전완으로 물을 잡는 감각",
+          "광배근을 이용한 추진력 전달",
+          "리커버리에서 불필요한 힘 빼기",
+          "캐치: 전방 캐치 형성 및 팔꿈치 위치",
+          "풀, 푸쉬: 광배근을 이용한 당기기, 허벅지 방향으로 끝까지 밀기",
+          "리커버리: 팔꿈치 리커버리",
+          "스컬링: 물을 느끼는 감각",
+        ],
+      },
+      {
+        week: 3,
+        title: "장거리 수영을 위한 턴과 연결",
+        subtitle: "벽에서도 흐름이 끊기지 않는 자유형",
+        description:
+          "벽 앞에서 불필요한 스트로크를 줄이며, 회전 시 몸을 작게 말아 회전하기 / 벽을 찬 후 저항이 적은 자세 유지하기 / 수중 구간에서 수면 전환까지 자연스럽게 연결하기",
+        focus: [
+          "사이드턴 / 플립턴: 빠르고 효율적인 턴",
+          "스트림라인: 벽 밀기 후 유선형 자세",
+          "브레이크 아웃: 수면으로 올라오는 타이밍, 첫 스트로크",
+        ],
+      },
+    ],
+  },
 };
 
 export const THREE_WEEK_CENTERS = [

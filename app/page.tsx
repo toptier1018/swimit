@@ -612,7 +612,7 @@ const TrainingSpecialBlock = ({
             {offer.badgeEn || "TRAINING"}
           </span>
           <span className="text-[11px] font-semibold text-gray-500">
-            · 한 가지 영법 120분 집중
+            · 한 가지 영법 집중 체화
           </span>
         </div>
         {badge ? (
@@ -7856,7 +7856,7 @@ export default function SwimmingClassPage() {
                                           {option?.name || TRAINING_CLASS_NAME}
                                         </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          한 가지 영법 120분 집중 훈련
+                                          한 가지 영법 집중 체화 훈련
                                         </div>
                                         <div className="mt-1 text-sm leading-5 text-gray-600">
                                           저항을 줄이는 반복 훈련 · 코치 1명당

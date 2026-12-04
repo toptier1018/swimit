@@ -1358,6 +1358,19 @@ const TIMETABLE_SONGPA_DECEMBER: TimetableRow[] = [
   },
 ];
 
+/** 헬스보이짐 1/23 (송파) — 12/19와 동일 시간·영법 · 진단 미운영(2027-01~) */
+const TIMETABLE_SONGPA_JANUARY: TimetableRow[] = [
+  {
+    session: "1부 특강",
+    time: "17:15 ~ 19:15",
+    lanes: [
+      { lane: UNASSIGNED_LANE, title: "자유형", price: 80000 },
+      { lane: UNASSIGNED_LANE, title: "평영", price: 80000 },
+      { lane: UNASSIGNED_LANE, title: "접영", price: 80000 },
+    ],
+  },
+];
+
 /** 청라스카이스위밍 9/27 특강 — 특강+진단 동시, 레인 미표시 */
 const TIMETABLE_CHEONGNA_SEPTEMBER: TimetableRow[] = [
   {
@@ -1401,6 +1414,7 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   33: TIMETABLE_DAEGU_JANUARY, // 1/9 대구 (자유형·접영, 평영·진단 없음)
   28: TIMETABLE_BUSAN_JANUARY, // 1/10 부산 (특강+진단)
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
+  37: TIMETABLE_SONGPA_JANUARY, // 1/23 송파 (12/19와 동일 시간·영법, 진단 없음)
   34: TIMETABLE_MOKDONG_OCTOBER_NO_DIAGNOSIS, // 1/24 목동 특강+훈련반 (진단 없음)
   35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 3시간 집중 (진단 미운영)
   // 29: 은평 12/12 취소 — TIMETABLE 보관만 (목록 미노출)
@@ -2256,6 +2270,8 @@ export default function SwimmingClassPage() {
       "부산 1/10": "특강+훈련반 14:00~16:00 · 진단 미운영",
       "은평 1/16":
         "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
+      "송파 1/23":
+        "특강만 17:15~19:15 · 자유형·평영·접영 (12/19와 동일 시간·영법, 진단 미운영) · 사전등록 할인",
       "목동 1/24": "특강+훈련반 14:00~16:00 · 진단 미운영 · 사전등록 할인",
       "동탄 1/31":
         "영법별 장거리 집중 14:00~17:00 · 115,000원 + 훈련반 14:00~16:00(2시간) · 진단 미운영",

@@ -642,6 +642,22 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     addonSpecialClass: START_TURN_SPECIAL_EUNPYEONG_JAN16,
   },
   {
+    id: 37,
+    year: 2027,
+    location: "서울 송파 · 헬스보이짐",
+    locationCode: "송파",
+    date: "1월 23일 (토)",
+    dateNum: 23,
+    month: 1,
+    venue: "헬스보이짐",
+    address: "서울특별시 송파구 송파대로 260 제일 오피스텔 B1~B3",
+    spots: "영법 각 7명 (진단 미운영)",
+    scheduleSummaryLines: [
+      "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
+    ],
+    badge: "특강 운영",
+  },
+  {
     id: 34,
     year: 2027,
     location: "서울 목동 · 목동스포츠센터",
@@ -830,6 +846,11 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[송파 12/19] 1부 특강 평영": 7,
   "[송파 12/19] 1부 특강 접영": 7,
   "[송파 12/19] 1부 진단": 14,
+  // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) · 진단 신규 미운영 · 사전등록 할인
+  "[송파 1/23] 1부 특강 자유형": 7,
+  "[송파 1/23] 1부 특강 평영": 7,
+  "[송파 1/23] 1부 특강 접영": 7,
+  "[송파 1/23] 1부 진단": 0,
   // 목동 12/20 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
   "[목동 12/20] 1부 특강 자유형": 0,
   "[목동 12/20] 1부 특강 평영": 0,

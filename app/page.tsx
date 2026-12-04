@@ -7859,9 +7859,7 @@ export default function SwimmingClassPage() {
                                           한 가지 영법 집중 체화 훈련
                                         </div>
                                         <div className="mt-1 text-sm leading-5 text-gray-600">
-                                          저항을 줄이는 반복 훈련 · 코치 1명당
-                                          최대{" "}
-                                          {addon.capacity || TRAINING_CAPACITY}명
+                                          저항을 줄이는 반복 훈련
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel

@@ -35,10 +35,13 @@ export function getThreeWeekBrowserAuthConfig() {
   if (!url || !anon) {
     return { ok: false as const, error: "관리자 인증용 Supabase 설정이 없습니다." };
   }
-  if (!url.includes(THREE_WEEK_REQUIRED_PROJECT_REF)) {
+  const intended =
+    process.env.THREE_WEEK_SUPABASE_PROJECT_REF ||
+    THREE_WEEK_REQUIRED_PROJECT_REF;
+  if (!url.includes(intended)) {
     return {
       ok: false as const,
-      error: "관리자 인증은 swimit_schedule(ezksfg…) 프로젝트로만 가능합니다.",
+      error: `관리자 인증은 설정된 Supabase 프로젝트(${intended})로만 가능합니다.`,
     };
   }
   return { ok: true as const, url, anonKey: anon };

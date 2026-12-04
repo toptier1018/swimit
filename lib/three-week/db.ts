@@ -4,7 +4,7 @@ import {
   THREE_WEEK_REQUIRED_PROJECT_REF,
 } from "@/lib/three-week/constants";
 
-/** three_week 스키마는 생성 타입이 없어 any 클라이언트 사용 */
+/** public.tw3_* 테이블 — 생성 타입 없음 */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ThreeWeekClient = any;
 
@@ -18,11 +18,17 @@ function extractProjectRef(url: string): string | null {
 }
 
 /**
- * 3주 과정 전용 DB 클라이언트.
- * - THREE_WEEK_SUPABASE_* 우선 (swimit_schedule 권장)
- * - 없으면 SUPABASE_* 를 쓰되, project ref 가 ezksfg… 가 아니면 거부
- * - Vercel에 연결된 swimit-three-week(esvhyd…) 로는 신청 데이터를 쓰지 않음
+ * 의도 프로젝트:
+ * - THREE_WEEK_SUPABASE_PROJECT_REF 가 있으면 그 값
+ * - 없으면 swimit_schedule(ezksfg…)
  */
+export function getThreeWeekIntendedProjectRef(): string {
+  return (
+    process.env.THREE_WEEK_SUPABASE_PROJECT_REF ||
+    THREE_WEEK_REQUIRED_PROJECT_REF
+  );
+}
+
 export function getThreeWeekDb(): ThreeWeekDbReady {
   const url =
     process.env.THREE_WEEK_SUPABASE_URL ||
@@ -46,20 +52,21 @@ export function getThreeWeekDb(): ThreeWeekDbReady {
   }
 
   const projectRef =
+    extractProjectRef(url) ||
     process.env.THREE_WEEK_SUPABASE_PROJECT_REF ||
     process.env.SUPABASE_PROJECT_REF ||
-    extractProjectRef(url) ||
     "";
+  const intended = getThreeWeekIntendedProjectRef();
 
-  if (projectRef !== THREE_WEEK_REQUIRED_PROJECT_REF) {
-    console.error("[3주과정DB] 잘못된 Supabase 프로젝트 차단:", {
+  if (!projectRef || projectRef !== intended) {
+    console.error("[3주과정DB] 프로젝트 불일치 차단:", {
       projectRef,
-      required: THREE_WEEK_REQUIRED_PROJECT_REF,
+      intended,
     });
     return {
       ok: false,
       error:
-        "3주 과정 저장소가 지정된 swimit_schedule 프로젝트가 아닙니다. 결제를 열 수 없습니다.",
+        "3주 과정 저장소 프로젝트가 설정과 다릅니다. 결제를 열 수 없습니다.",
       code: "WRONG_PROJECT",
       projectRef,
     };
@@ -67,10 +74,9 @@ export function getThreeWeekDb(): ThreeWeekDbReady {
 
   const client: ThreeWeekClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-    db: { schema: "three_week" },
   });
 
-  console.log("[3주과정DB] 클라이언트 준비:", { projectRef });
+  console.log("[3주과정DB] 클라이언트 준비:", { projectRef, intended });
   return { ok: true, client, projectRef };
 }
 
@@ -83,7 +89,7 @@ export async function logThreeWeekEvent(params: {
 }) {
   const db = getThreeWeekDb();
   if (!db.ok) return;
-  const { error } = await db.client.from("events").insert({
+  const { error } = await db.client.from("tw3_events").insert({
     actor: params.actor || null,
     action: params.action,
     entity_type: params.entityType || null,

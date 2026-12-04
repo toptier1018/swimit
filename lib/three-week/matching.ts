@@ -32,9 +32,9 @@ export async function listMatchBuckets(): Promise<
   if (!db.ok) return { ok: false, error: db.error, code: db.code };
 
   const { data: apps, error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .select(
-      "id,order_number,customer_name,customer_phone,coach,center,paid_at,refund_deadline_at,status,application_slots(week1_date,week2_date,week3_date)",
+      "id,order_number,customer_name,customer_phone,coach,center,paid_at,refund_deadline_at,status,tw3_application_slots(week1_date,week2_date,week3_date)",
     )
     .eq("status", "paid_waiting");
 
@@ -45,7 +45,7 @@ export async function listMatchBuckets(): Promise<
   const map = new Map<string, MatchBucket>();
 
   for (const app of apps || []) {
-    const slots = (app as any).application_slots || [];
+    const slots = (app as any).tw3_application_slots || [];
     for (const slot of slots) {
       const key = `${app.coach}|${app.center}|${slot.week1_date}`;
       let bucket = map.get(key);
@@ -127,7 +127,7 @@ export async function approveCourse(params: {
     };
   }
 
-  const { data, error } = await db.client.rpc("approve_course", {
+  const { data, error } = await db.client.rpc("tw3_approve_course", {
     p_coach: params.coach,
     p_center: params.center,
     p_week1: params.week1,
@@ -171,7 +171,7 @@ export async function markOpenFailed(params: {
   if (!db.ok) return { ok: false as const, error: db.error };
 
   const { error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .update({
       status: "open_failed",
       updated_at: new Date().toISOString(),

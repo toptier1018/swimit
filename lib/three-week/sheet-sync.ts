@@ -94,7 +94,7 @@ export async function enqueueThreeWeekSheetSync(params: {
     console.error("[3주과정시트] 큐 등록 불가:", db.code);
     return;
   }
-  const { error } = await db.client.from("sheet_outbox").insert({
+  const { error } = await db.client.from("tw3_sheet_outbox").insert({
     application_id: params.applicationId || null,
     course_id: params.courseId || null,
     event_type: params.eventType,
@@ -110,20 +110,20 @@ async function buildRowForApplication(applicationId: string) {
   const db = getThreeWeekDb();
   if (!db.ok) throw new Error(db.error);
   const { data: app, error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .select("*")
     .eq("id", applicationId)
     .single();
   if (error || !app) throw new Error(error?.message || "application missing");
 
   const { data: slots } = await db.client
-    .from("application_slots")
+    .from("tw3_application_slots")
     .select("week1_date,week2_date,week3_date")
     .eq("application_id", applicationId)
     .order("week1_date");
 
   const { data: refund } = await db.client
-    .from("refunds")
+    .from("tw3_refunds")
     .select("status")
     .eq("application_id", applicationId)
     .maybeSingle();
@@ -162,7 +162,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
   }
 
   const { data: rows, error } = await db.client
-    .from("sheet_outbox")
+    .from("tw3_sheet_outbox")
     .select("*")
     .eq("status", "pending")
     .lte("next_retry_at", new Date().toISOString())
@@ -178,7 +178,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
 
   for (const row of rows || []) {
     await db.client
-      .from("sheet_outbox")
+      .from("tw3_sheet_outbox")
       .update({ status: "processing", updated_at: new Date().toISOString() })
       .eq("id", row.id)
       .eq("status", "pending");
@@ -199,7 +199,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
       });
 
       await db.client
-        .from("sheet_outbox")
+        .from("tw3_sheet_outbox")
         .update({
           status: "done",
           updated_at: new Date().toISOString(),
@@ -208,7 +208,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
         .eq("id", row.id);
 
       await db.client
-        .from("applications")
+        .from("tw3_applications")
         .update({
           sheet_synced_at: new Date().toISOString(),
           sheet_sync_error: null,
@@ -226,7 +226,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
       const next = new Date();
       next.setMinutes(next.getMinutes() + Math.min(60, attempt * 5));
       await db.client
-        .from("sheet_outbox")
+        .from("tw3_sheet_outbox")
         .update({
           status: attempt >= 8 ? "failed" : "pending",
           attempt_count: attempt,
@@ -237,7 +237,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
         .eq("id", row.id);
       if (row.application_id) {
         await db.client
-          .from("applications")
+          .from("tw3_applications")
           .update({
             sheet_sync_error: message,
             updated_at: new Date().toISOString(),

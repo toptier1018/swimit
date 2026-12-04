@@ -23,8 +23,8 @@ export async function GET(request: NextRequest) {
     );
   }
   const { data } = await db.client
-    .from("refunds")
-    .select("*,applications(order_number,customer_name,paid_at,refund_deadline_at,status)")
+    .from("tw3_refunds")
+    .select("*,tw3_applications(order_number,customer_name,paid_at,refund_deadline_at,status)")
     .order("created_at", { ascending: false })
     .limit(200);
   return NextResponse.json({ success: true, refunds: data || [] });
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       );
     }
     const { error } = await db.client
-      .from("refunds")
+      .from("tw3_refunds")
       .update({
         operator_note: String(body.note || "운영자 확인"),
         operator_acked_at: new Date().toISOString(),

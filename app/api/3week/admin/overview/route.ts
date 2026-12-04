@@ -23,29 +23,29 @@ export async function GET(request: NextRequest) {
   const [appsRes, coursesRes, refundsRes, eventsRes, outboxRes, matches] =
     await Promise.all([
       db.client
-        .from("applications")
+        .from("tw3_applications")
         .select(
           "id,order_number,status,coach,center,customer_name,customer_phone,paid_at,refund_deadline_at,course_id,sheet_sync_error,created_at",
         )
         .order("created_at", { ascending: false })
         .limit(200),
       db.client
-        .from("courses")
+        .from("tw3_courses")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100),
       db.client
-        .from("refunds")
-        .select("*,applications(order_number,customer_name,status)")
+        .from("tw3_refunds")
+        .select("*,tw3_applications(order_number,customer_name,status)")
         .order("created_at", { ascending: false })
         .limit(100),
       db.client
-        .from("events")
+        .from("tw3_events")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50),
       db.client
-        .from("sheet_outbox")
+        .from("tw3_sheet_outbox")
         .select("*")
         .in("status", ["pending", "failed", "processing"])
         .order("created_at", { ascending: false })

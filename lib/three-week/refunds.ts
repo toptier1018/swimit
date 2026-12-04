@@ -61,7 +61,7 @@ export async function enqueueDueRefunds() {
 
   const now = new Date().toISOString();
   const { data: due, error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .select("id,order_number,status,refund_deadline_at")
     .in("status", ["paid_waiting", "open_failed", "refund_needed", "refund_failed"])
     .or(`status.eq.open_failed,refund_deadline_at.lte.${now}`);
@@ -76,7 +76,7 @@ export async function enqueueDueRefunds() {
         : "결제일부터 60일 이내 미개설로 전액 환불";
 
     const idempotencyKey = `tw3-refund-${app.id}`;
-    const { error: upsertError } = await db.client.from("refunds").upsert(
+    const { error: upsertError } = await db.client.from("tw3_refunds").upsert(
       {
         application_id: app.id,
         status: "needed",
@@ -90,7 +90,7 @@ export async function enqueueDueRefunds() {
     if (!upsertError) {
       created += 1;
       await db.client
-        .from("applications")
+        .from("tw3_applications")
         .update({
           status: "refund_needed",
           updated_at: new Date().toISOString(),
@@ -116,7 +116,7 @@ export async function processRefund(params: {
   if (!toss.ok) return { ok: false as const, error: toss.error, code: toss.code };
 
   const { data: app } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .select("*")
     .eq("id", params.applicationId)
     .maybeSingle();
@@ -132,7 +132,7 @@ export async function processRefund(params: {
   }
 
   const { data: refund } = await db.client
-    .from("refunds")
+    .from("tw3_refunds")
     .select("*")
     .eq("application_id", params.applicationId)
     .maybeSingle();
@@ -149,7 +149,7 @@ export async function processRefund(params: {
 
   // processing 잠금
   const { data: locked, error: lockError } = await db.client
-    .from("refunds")
+    .from("tw3_refunds")
     .update({
       status: "processing",
       attempt_count: Number(refund.attempt_count || 0) + 1,
@@ -165,7 +165,7 @@ export async function processRefund(params: {
   }
 
   await db.client
-    .from("applications")
+    .from("tw3_applications")
     .update({ status: "refund_processing", updated_at: new Date().toISOString() })
     .eq("id", app.id);
 
@@ -178,7 +178,7 @@ export async function processRefund(params: {
 
   if (!canceled.ok) {
     await db.client
-      .from("refunds")
+      .from("tw3_refunds")
       .update({
         status: "failed",
         last_error: canceled.error,
@@ -187,7 +187,7 @@ export async function processRefund(params: {
       })
       .eq("id", refund.id);
     await db.client
-      .from("applications")
+      .from("tw3_applications")
       .update({ status: "refund_failed", updated_at: new Date().toISOString() })
       .eq("id", app.id);
     await logThreeWeekEvent({
@@ -202,7 +202,7 @@ export async function processRefund(params: {
   }
 
   await db.client
-    .from("refunds")
+    .from("tw3_refunds")
     .update({
       status: "succeeded",
       toss_cancel_payment_key: app.payment_key,
@@ -213,7 +213,7 @@ export async function processRefund(params: {
     .eq("id", refund.id);
 
   await db.client
-    .from("applications")
+    .from("tw3_applications")
     .update({ status: "refunded", updated_at: new Date().toISOString() })
     .eq("id", app.id);
 
@@ -240,7 +240,7 @@ export async function processDueRefunds(actor = "cron") {
   if (!db.ok) return { ok: false as const, error: db.error };
 
   const { data: needed } = await db.client
-    .from("refunds")
+    .from("tw3_refunds")
     .select("application_id")
     .in("status", ["needed", "failed"])
     .order("created_at", { ascending: true })

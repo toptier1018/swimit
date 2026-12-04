@@ -197,12 +197,13 @@ export default function ThreeWeekApplyPage() {
 
       {!paymentsEnabled ? (
         <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          사전결제가 아직 열리지 않았습니다.
-          <div className="mt-1 text-xs text-red-700">
-            준비상태: {JSON.stringify(readiness)}
-          </div>
+          사전결제가 아직 열리지 않았습니다. 잠시 후 다시 시도해 주세요.
         </div>
-      ) : null}
+      ) : (
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          사전결제가 열려 있습니다. 결제 후 상태는 「결제 완료 · 개설 대기」입니다.
+        </div>
+      )}
 
       <section className="mt-8 space-y-3">
         <h2 className="text-sm font-bold text-gray-950">1. 코치 선택</h2>

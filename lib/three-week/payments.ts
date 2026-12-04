@@ -113,7 +113,7 @@ export async function createThreeWeekPendingApplication(
   const nowIso = new Date().toISOString();
 
   const { data: app, error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .insert({
       order_number: orderNumber,
       toss_order_id: tossOrderId,
@@ -141,11 +141,11 @@ export async function createThreeWeekPendingApplication(
     week3_date: s.week3,
   }));
   const { error: slotError } = await db.client
-    .from("application_slots")
+    .from("tw3_application_slots")
     .insert(slotRows);
   if (slotError) {
     console.error("[3주과정결제] 슬롯 insert 실패:", slotError.message);
-    await db.client.from("applications").delete().eq("id", app.id);
+    await db.client.from("tw3_applications").delete().eq("id", app.id);
     return { ok: false, error: "일정 저장에 실패했습니다.", code: "DB_SLOT" };
   }
 
@@ -247,7 +247,7 @@ export async function confirmThreeWeekPayment(params: {
   if (!toss.ok) return { success: false, error: toss.error, code: toss.code };
 
   const { data: app, error } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .select("*")
     .eq("toss_order_id", tossOrderId)
     .maybeSingle();
@@ -302,7 +302,7 @@ export async function confirmThreeWeekPayment(params: {
   deadline.setDate(deadline.getDate() + THREE_WEEK_REFUND_DAYS);
 
   const { data: updated, error: updError } = await db.client
-    .from("applications")
+    .from("tw3_applications")
     .update({
       status: "paid_waiting",
       payment_key: paymentKey,

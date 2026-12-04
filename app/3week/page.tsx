@@ -5,7 +5,10 @@ import Link from "next/link";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import {
+  THREE_WEEK_CURRICULUM_BY_COACH,
+  type ThreeWeekCoach,
+} from "@/lib/three-week/constants";
 
 type Slot = {
   id: string;
@@ -208,7 +211,10 @@ export default function ThreeWeekApplyPage() {
             <button
               key={c}
               type="button"
-              onClick={() => setCoach(c)}
+              onClick={() => {
+                console.log("[3주과정UI] 코치 선택:", c);
+                setCoach(c);
+              }}
               className={`rounded-xl border px-3 py-3 text-sm font-semibold ${
                 coach === c
                   ? "border-blue-600 bg-blue-50 text-blue-900"
@@ -219,6 +225,45 @@ export default function ThreeWeekApplyPage() {
             </button>
           ))}
         </div>
+        {coach && THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach] ? (
+          <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
+            <p className="text-sm font-bold text-gray-950">
+              {coach} 코치 3주 커리큘럼
+            </p>
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!.map(
+              (session) => (
+                <div
+                  key={session.week}
+                  className="rounded-lg border border-white bg-white px-3 py-2.5"
+                >
+                  <p className="text-xs font-bold text-blue-700">
+                    {session.week}회차
+                  </p>
+                  <p className="mt-1 break-keep text-sm font-semibold text-gray-950">
+                    {session.title}
+                  </p>
+                  {session.subtitle ? (
+                    <p className="mt-0.5 break-keep text-xs text-gray-500">
+                      {session.subtitle}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 text-xs font-semibold text-gray-700">
+                    교정내용
+                  </p>
+                  <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
+                    {session.focus.map((item) => (
+                      <li key={item}>· {item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+            )}
+          </div>
+        ) : coach ? (
+          <p className="mt-2 break-keep text-xs text-gray-500">
+            {coach} 코치 커리큘럼은 준비 중입니다.
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-8 space-y-3">

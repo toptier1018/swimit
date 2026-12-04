@@ -22,6 +22,38 @@ export const THREE_WEEK_COACHES = [
 
 export type ThreeWeekCoach = (typeof THREE_WEEK_COACHES)[number];
 
+export type ThreeWeekCurriculumSession = {
+  week: number;
+  title: string;
+  subtitle?: string;
+  focus: string[];
+};
+
+/** 코치별 3주 커리큘럼 — 신청 페이지에서 코치 선택 시 표시 */
+export const THREE_WEEK_CURRICULUM_BY_COACH: Partial<
+  Record<ThreeWeekCoach, ThreeWeekCurriculumSession[]>
+> = {
+  준희: [
+    {
+      week: 1,
+      title: "자유형의 기본기 & 내 몸의 이해",
+      focus: ["스컬링", "킥연습", "풀 동작"],
+    },
+    {
+      week: 2,
+      title: "평영 팔돌리기",
+      subtitle: "평영의 이해와 평영의 기본기 활용",
+      focus: ["물잡기", "상체 쓰는방법", "호흡법"],
+    },
+    {
+      week: 3,
+      title: "평영 타이밍, 킥 교정",
+      subtitle: "평영의 이해와 평영의 기본기 활용",
+      focus: ["킥풀타이밍 맞추기", "킥 교정", "글라이딩 이용하는 꿀팁"],
+    },
+  ],
+};
+
 export const THREE_WEEK_CENTERS = [
   {
     id: "eunpyeong",

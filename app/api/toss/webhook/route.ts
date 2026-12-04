@@ -170,6 +170,15 @@ export async function POST(req: NextRequest) {
     });
 
     // 2) 특강 카드 주문만
+    // TW3-(3주 집중) / WC-REG-(정규반) 등은 예약확정 알림톡 경로에 넣지 않음
+    if (String(orderId).startsWith("TW3-")) {
+      console.log("[웹훅] 3주 집중 과정 주문 — 특강 알림톡 경로 제외:", orderId);
+      return NextResponse.json({
+        received: true,
+        ignored: true,
+        reason: "three_week_order",
+      });
+    }
     if (!isSwimmitClassCardOrderId(orderId)) {
       console.log("[웹훅] 특강 카드 주문 아님 — 무시:", orderId);
       return NextResponse.json({

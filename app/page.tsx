@@ -11330,6 +11330,17 @@ export default function SwimmingClassPage() {
       )}
       <footer className="bg-[#1a2332] text-gray-400 py-12 mt-12">
         <div className="container mx-auto px-4 max-w-5xl">
+          <div className="mb-8">
+            <a
+              href="/3week"
+              className="inline-flex text-sm font-semibold text-white/90 underline-offset-4 hover:underline"
+              onClick={() => {
+                console.log("[홈] 3주 집중 과정 사전결제 페이지로 이동");
+              }}
+            >
+              코치별 3주 집중 과정 사전결제 신청 →
+            </a>
+          </div>
           <div className="grid md:grid-cols-2 gap-8 mb-8">
             {/* Left Column */}
             <div className="space-y-4">

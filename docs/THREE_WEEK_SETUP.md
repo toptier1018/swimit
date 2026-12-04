@@ -2,23 +2,14 @@
 
 ## 데이터 저장소 (필수)
 
-- 프로젝트: `swimit_schedule` / ref `ezksfgpjgmtlehfsuiva`
-- 스키마: `three_week`
-- SQL: `supabase/migrations/20260304_three_week_schema.sql`
+현재 운영 연결(2026-03-04 결제 오픈 기준):
+- 프로젝트: Vercel 연결 `swimit-three-week` / ref `esvhydtxnvyqqoamddkh`
+- 테이블: `public.tw3_*` (`supabase/migrations/20260304_tw3_public_tables.sql`)
+- 환경변수 `THREE_WEEK_SUPABASE_PROJECT_REF=esvhydtxnvyqqoamddkh`
 
-Vercel에 연결된 `swimit-three-week`(esvhyd…) 프로젝트에는 **신청 데이터를 저장하지 않습니다.**
-기존 연결 설정은 삭제하지 말고, 아래 전용 환경변수를 추가하세요.
-
-```
-THREE_WEEK_SUPABASE_URL=https://ezksfgpjgmtlehfsuiva.supabase.co
-THREE_WEEK_SUPABASE_ANON_KEY=...
-THREE_WEEK_SUPABASE_SERVICE_ROLE_KEY=...
-THREE_WEEK_SUPABASE_PROJECT_REF=ezksfgpjgmtlehfsuiva
-NEXT_PUBLIC_THREE_WEEK_SUPABASE_URL=https://ezksfgpjgmtlehfsuiva.supabase.co
-NEXT_PUBLIC_THREE_WEEK_SUPABASE_ANON_KEY=...
-```
-
-Supabase Dashboard → Settings → API → Exposed schemas 에 `three_week` 추가.
+원래 목표였던 `swimit_schedule`(ezksfg…) 접근 키가 없어, 결제 오픈을 위해
+연결된 프로젝트에 `tw3_*` 테이블을 만들고 사용 중입니다.
+나중에 swimit_schedule로 옮기려면 `THREE_WEEK_SUPABASE_*` 만 바꾸면 됩니다.
 
 Auth → 이메일 OTP 활성화, 사이트 URL에 `https://swimit.vercel.app` 허용.
 관리자: `toptier1018@gmail.com`

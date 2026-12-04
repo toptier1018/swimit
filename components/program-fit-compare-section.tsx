@@ -106,25 +106,6 @@ export function ProgramFitCompareSection({
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 sm:px-4 sm:py-4">
-        <p className="text-sm font-bold text-gray-950">훈련반을 개설한 이유</p>
-        <p className="break-keep text-sm leading-6 text-gray-700">
-          스윔잇 특강 이후 회원님들께서 남겨주신 의견에는
-          <br className="sm:hidden" />
-          이런 고민들이 있었습니다.
-        </p>
-        <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">
-          <li>· 한 번의 수업으로는 배운 동작을 익히기 어려워요.</li>
-          <li>· 감각을 잡을 수 있도록 반복 연습을 많이 하고 싶어요.</li>
-          <li>· 일반 수영 강습에서 배우기 어려운 드릴을 연습하고 싶어요.</li>
-        </ul>
-        <p className="break-keep text-sm leading-6 text-gray-800">
-          이러한 고민을 해결하는 데 도움을 드리고자
-          <br className="sm:hidden" />
-          저항제로 훈련반을 준비했습니다.
-        </p>
-      </div>
-
       <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50/40 px-3.5 py-3.5">
         <p className="text-sm font-bold text-gray-950">훈련반 추천 대상</p>
         <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">

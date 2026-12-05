@@ -2434,17 +2434,9 @@ export default function SwimmingClassPage() {
       );
       return;
     }
-    if (
-      stepNumber === 2 &&
-      lastFunnelActionRef.current &&
-      lastFunnelActionRef.current.action === "step1_click" &&
-      now - lastFunnelActionRef.current.ts < 3000
-    ) {
-      console.log(
-        `[퍼널] 2단계 카운트 차단: step1 클릭 직후, reason=${reason}, last=${lastFunnelActionRef.current.ts}, now=${now}`,
-      );
-      return;
-    }
+    // 신청/결제가 한 화면(step 3)으로 합쳐진 뒤부터는
+    // 1단계(일정 선택) 직후 2단계(신청/결제 화면 진입)를 바로 기록합니다.
+    // 예전 「클래스 신청하기」 단독 화면용 3초 차단은 제거했습니다.
     sessionStorage.setItem(
       guardKey,
       JSON.stringify({ step: stepNumber, ts: now }),
@@ -3228,11 +3220,16 @@ export default function SwimmingClassPage() {
   };
 
   const handleRegistration = () => {
+    // UI는 일정 선택 → 신청/결제 통합 화면(step 3)으로 바로 이동합니다.
+    // 퍼널은 1=일정 선택, 2=신청/결제 화면 진입으로 따로 집계합니다.
+    console.log("[퍼널] 일정 선택 → 신청/결제 화면 진입");
     incrementFunnelCount(1, "지금 바로 신청하기 클릭");
     markFunnelStep(1);
     lastFunnelActionRef.current = { action: "step1_click", ts: Date.now() };
     setShowRegistrationForm(true);
     setStep(3); // 신청/결제 통합 화면으로 이동
+    incrementFunnelCount(2, "신청/결제 화면 진입");
+    markFunnelStep(2);
   };
 
   useEffect(() => {

@@ -131,4 +131,4 @@ export const THREE_WEEK_OPS_SPREADSHEET_ID =
   "1CGfA4dXFLW1D1MY546cDWhvR_L2SSxyhUwCkvAplC2M";
 
 export const THREE_WEEK_SHEET_TAB =
-  process.env.THREE_WEEK_GOOGLE_SHEETS_TAB || "3주집중과정";
+  process.env.THREE_WEEK_GOOGLE_SHEETS_TAB || "신청결제";

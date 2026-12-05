@@ -2,9 +2,30 @@ import "server-only";
 import { google } from "googleapis";
 import {
   THREE_WEEK_OPS_SPREADSHEET_ID,
+  THREE_WEEK_SESSION_TIME,
   THREE_WEEK_SHEET_TAB,
 } from "@/lib/three-week/constants";
 import { getThreeWeekDb } from "@/lib/three-week/db";
+
+const APPLICATION_TAB = THREE_WEEK_SHEET_TAB || "신청결제";
+const OPS_TAB = "운영기준";
+
+/** 신청결제 시트 헤더 (B5:N5) */
+const APPLICATION_HEADERS = [
+  "신청 ID",
+  "고객명",
+  "연락처",
+  "코치",
+  "센터",
+  "가능 시간대",
+  "주문 ID",
+  "결제 상태",
+  "결제일시",
+  "60일 환불 기준일",
+  "과정 ID",
+  "환불 상태",
+  "비고",
+] as const;
 
 function getSheetsClient() {
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
@@ -19,68 +40,55 @@ function getSheetsClient() {
   return google.sheets({ version: "v4", auth });
 }
 
-const HEADER = [
-  "접수일시",
-  "신청번호",
-  "상태",
-  "코치",
-  "센터(대관후보)",
-  "희망일정",
-  "고객명",
-  "연락처",
-  "결제금액",
-  "결제일",
-  "60일기준일",
-  "배정반ID",
-  "환불상태",
-  "시트동기화",
-  "비고",
-];
+function statusLabel(status: string): string {
+  switch (status) {
+    case "pending_payment":
+      return "결제대기";
+    case "paid_waiting":
+      return "결제완료·개설대기";
+    case "assigned":
+      return "개설배정";
+    case "open_failed":
+      return "개설실패";
+    case "refund_needed":
+      return "환불필요";
+    case "refund_processing":
+      return "환불처리중";
+    case "refunded":
+      return "환불완료";
+    case "refund_failed":
+      return "환불실패";
+    case "cancelled":
+      return "취소";
+    default:
+      return status;
+  }
+}
 
 export async function ensureThreeWeekSheetHeader() {
   const sheets = getSheetsClient();
-  const range = `'${THREE_WEEK_SHEET_TAB}'!A1:O1`;
-  try {
-    const existing = await sheets.spreadsheets.values.get({
-      spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
-      range,
-    });
-    const row = existing.data.values?.[0];
-    if (row && row[0] === HEADER[0]) return;
-  } catch (e: any) {
-    console.warn("[3주과정시트] 헤더 조회 실패(탭 생성 필요할 수 있음):", e?.message);
-  }
-
-  // 탭이 없으면 생성 시도
-  try {
-    const meta = await sheets.spreadsheets.get({
-      spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
-    });
-    const hasTab = meta.data.sheets?.some(
-      (s) => s.properties?.title === THREE_WEEK_SHEET_TAB,
-    );
-    if (!hasTab) {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
-        requestBody: {
-          requests: [
-            { addSheet: { properties: { title: THREE_WEEK_SHEET_TAB } } },
-          ],
-        },
-      });
-      console.log("[3주과정시트] 탭 생성:", THREE_WEEK_SHEET_TAB);
-    }
-  } catch (e: any) {
-    console.error("[3주과정시트] 탭 확인/생성 실패:", e?.response?.data || e.message);
-    throw e;
-  }
-
-  await sheets.spreadsheets.values.update({
+  const range = `'${APPLICATION_TAB}'!B5:N5`;
+  const existing = await sheets.spreadsheets.values.get({
     spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
     range,
-    valueInputOption: "RAW",
-    requestBody: { values: [HEADER] },
   });
+  const row = existing.data.values?.[0] || [];
+  const ok = APPLICATION_HEADERS.every((h, i) => row[i] === h);
+  if (!ok) {
+    console.warn("[3주과정시트] 신청결제 헤더가 예상과 다름 — 기존 헤더 유지:", row);
+  }
+}
+
+async function markOpsLinked(message: string) {
+  const sheets = getSheetsClient();
+  // 운영기준!C11 = 연동 상태 값
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
+    range: `'${OPS_TAB}'!C11`,
+    valueInputOption: "RAW",
+    requestBody: { values: [[message]] },
+  });
+  console.log("[3주과정시트] 운영기준 연동 상태 갱신:", message);
 }
 
 export async function enqueueThreeWeekSheetSync(params: {
@@ -106,7 +114,7 @@ export async function enqueueThreeWeekSheetSync(params: {
   }
 }
 
-async function buildRowForApplication(applicationId: string) {
+async function buildApplicationRow(applicationId: string) {
   const db = getThreeWeekDb();
   if (!db.ok) throw new Error(db.error);
   const { data: app, error } = await db.client
@@ -131,27 +139,66 @@ async function buildRowForApplication(applicationId: string) {
   const slotText = (slots || [])
     .map(
       (s: { week1_date: string; week2_date: string; week3_date: string }) =>
-        `${s.week1_date}/${s.week2_date}/${s.week3_date}`,
+        `${s.week1_date} / ${s.week2_date} / ${s.week3_date} (${THREE_WEEK_SESSION_TIME})`,
     )
     .join(" | ");
 
+  const phone = String(app.customer_phone || "").replace(/\D/g, "");
+  // B~N만 기록 (A열은 운영표에서 비워 둠). 전화번호는 텍스트 강제.
   return [
-    app.created_at || "",
-    app.order_number || "",
-    app.status || "",
+    app.id,
+    app.customer_name || "",
+    phone ? `'${phone}` : "",
     app.coach || "",
     app.center || "",
     slotText,
-    app.customer_name || "",
-    app.customer_phone || "",
-    String(app.amount ?? ""),
+    app.order_number || "",
+    statusLabel(String(app.status || "")),
     app.paid_at || "",
     app.refund_deadline_at || "",
     app.course_id || "",
-    refund?.status || "",
-    new Date().toISOString(),
+    refund?.status ? statusLabel(String(refund.status)) : "",
     "",
   ];
+}
+
+async function upsertApplicationRow(row: string[]) {
+  const sheets = getSheetsClient();
+  const orderId = String(row[6] || ""); // G열(주문 ID) — B시작 기준 index 6
+  const list = await sheets.spreadsheets.values.get({
+    spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
+    range: `'${APPLICATION_TAB}'!B5:N`,
+  });
+  const values = list.data.values || [];
+  // row 0 = header at sheet row 5
+  let targetRow: number | null = null;
+  for (let i = 1; i < values.length; i += 1) {
+    const orderCell = values[i]?.[6]; // 주문 ID
+    if (orderCell && String(orderCell) === orderId) {
+      targetRow = 5 + i;
+      break;
+    }
+  }
+
+  if (targetRow) {
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
+      range: `'${APPLICATION_TAB}'!B${targetRow}:N${targetRow}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [row] },
+    });
+    console.log("[3주과정시트] 신청결제 행 갱신:", { orderId, targetRow });
+    return;
+  }
+
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
+    range: `'${APPLICATION_TAB}'!B5:N`,
+    valueInputOption: "USER_ENTERED",
+    insertDataOption: "INSERT_ROWS",
+    requestBody: { values: [row] },
+  });
+  console.log("[3주과정시트] 신청결제 행 추가:", { orderId });
 }
 
 /** outbox 1건 처리 — 실패해도 결제는 유지 */
@@ -164,7 +211,7 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
   const { data: rows, error } = await db.client
     .from("tw3_sheet_outbox")
     .select("*")
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .lte("next_retry_at", new Date().toISOString())
     .order("created_at", { ascending: true })
     .limit(limit);
@@ -181,22 +228,18 @@ export async function processThreeWeekSheetOutbox(limit = 20) {
       .from("tw3_sheet_outbox")
       .update({ status: "processing", updated_at: new Date().toISOString() })
       .eq("id", row.id)
-      .eq("status", "pending");
+      .in("status", ["pending", "failed"]);
 
     try {
       await ensureThreeWeekSheetHeader();
       if (!row.application_id) {
         throw new Error("application_id 없음");
       }
-      const values = await buildRowForApplication(row.application_id);
-      const sheets = getSheetsClient();
-      await sheets.spreadsheets.values.append({
-        spreadsheetId: THREE_WEEK_OPS_SPREADSHEET_ID,
-        range: `'${THREE_WEEK_SHEET_TAB}'!A:O`,
-        valueInputOption: "USER_ENTERED",
-        insertDataOption: "INSERT_ROWS",
-        requestBody: { values: [values] },
-      });
+      const values = await buildApplicationRow(row.application_id);
+      await upsertApplicationRow(values);
+      await markOpsLinked(
+        `연동됨 · 마지막 동기화 ${new Date().toISOString()}`,
+      );
 
       await db.client
         .from("tw3_sheet_outbox")

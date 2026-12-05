@@ -12,15 +12,21 @@ type MatchBucket = {
   week1: string;
   week2: string;
   week3: string;
+  applicantCount: number;
   paidCount: number;
+  canReview: boolean;
   canApprovePreview: boolean;
   applications: {
     id: string;
     orderNumber: string;
     name: string;
     phone: string;
+    status: string;
+    flexibility: string | null;
     paidAt: string | null;
-    refundDeadlineAt: string | null;
+    paymentDeadlineAt: string | null;
+    proposedWeek1: string | null;
+    proposedConfirmedAt: string | null;
   }[];
 };
 
@@ -43,6 +49,10 @@ export default function ThreeWeekAdminPage() {
         venueWeek3Confirmed: boolean;
       }
     >
+  >({});
+  const [deadlineByBucket, setDeadlineByBucket] = useState<Record<string, string>>({});
+  const [proposeWeek1ByBucket, setProposeWeek1ByBucket] = useState<
+    Record<string, string>
   >({});
   const [message, setMessage] = useState("");
 
@@ -95,7 +105,6 @@ export default function ThreeWeekAdminPage() {
       return;
     }
     setOtpSent(true);
-    console.log("[3주과정관리자UI] OTP 발송");
   };
 
   const verifyOtp = async () => {
@@ -137,36 +146,6 @@ export default function ThreeWeekAdminPage() {
 
   const bucketKey = (b: MatchBucket) => `${b.coach}|${b.center}|${b.week1}`;
 
-  const approve = async (b: MatchBucket) => {
-    const key = bucketKey(b);
-    const ids = selected[key] || [];
-    const c = checks[key] || {
-      coachConfirmed: false,
-      venueWeek1Confirmed: false,
-      venueWeek2Confirmed: false,
-      venueWeek3Confirmed: false,
-    };
-    setMessage("");
-    const res = await fetch("/api/3week/admin/approve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        coach: b.coach,
-        center: b.center,
-        week1: b.week1,
-        applicationIds: ids,
-        ...c,
-      }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data?.success) {
-      setMessage(data?.error || "승인 실패");
-      return;
-    }
-    setMessage(`개설 승인 완료: ${data.courseId}`);
-    await refresh();
-  };
-
   if (!authedEmail) {
     return (
       <main className="mx-auto max-w-md px-4 py-12">
@@ -175,8 +154,7 @@ export default function ThreeWeekAdminPage() {
         </Link>
         <h1 className="mt-4 text-xl font-bold">3주 과정 관리자</h1>
         <p className="mt-2 text-sm text-gray-600">
-          {THREE_WEEK_ADMIN_EMAIL} 로만 로그인할 수 있습니다. URL 파라미터로는
-          권한이 부여되지 않습니다.
+          {THREE_WEEK_ADMIN_EMAIL} 로만 로그인할 수 있습니다.
         </p>
         <div className="mt-6 space-y-3">
           <input
@@ -202,9 +180,7 @@ export default function ThreeWeekAdminPage() {
               </Button>
             </>
           )}
-          {authError ? (
-            <p className="text-sm text-red-600">{authError}</p>
-          ) : null}
+          {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
         </div>
       </main>
     );
@@ -228,12 +204,20 @@ export default function ThreeWeekAdminPage() {
       </div>
 
       {message ? (
-        <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm">{message}</p>
+        <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm break-all">
+          {message}
+        </p>
       ) : null}
       {loading ? <p className="mt-4 text-sm text-gray-500">불러오는 중…</p> : null}
 
       <section className="mt-8">
-        <h2 className="text-sm font-bold">코치·센터·일정별 공통 결제 인원</h2>
+        <h2 className="text-sm font-bold">
+          코치·센터·일정별 신청/결제 인원 (은평·동탄 분리)
+        </h2>
+        <p className="mt-1 text-xs text-gray-500">
+          신청자 5명 이상 = 개설 검토 가능. 개설 확정은 실제 결제자 5명 이상 +
+          코치·3주 대관 확인 필요.
+        </p>
         <div className="mt-3 space-y-4">
           {(overview?.matches || []).map((b: MatchBucket) => {
             const key = bucketKey(b);
@@ -244,13 +228,19 @@ export default function ThreeWeekAdminPage() {
               venueWeek3Confirmed: false,
             };
             const ids = selected[key] || [];
+            const paidIds = b.applications
+              .filter((a) => a.status === "paid_waiting")
+              .map((a) => a.id);
             return (
               <div key={key} className="rounded-xl border border-slate-200 p-4">
                 <p className="text-sm font-semibold">
                   {b.coach} · {b.center}
                 </p>
                 <p className="mt-1 text-xs text-gray-600">
-                  {b.week1} / {b.week2} / {b.week3} · 결제자 {b.paidCount}명
+                  {b.week1} / {b.week2} / {b.week3} · 신청 {b.applicantCount}명 ·
+                  결제 {b.paidCount}명
+                  {b.canReview ? " · 검토가능" : ""}
+                  {b.canApprovePreview ? " · 승인후보" : ""}
                 </p>
                 <div className="mt-3 space-y-1">
                   {b.applications.map((a) => (
@@ -268,15 +258,135 @@ export default function ThreeWeekAdminPage() {
                         }}
                       />
                       <span>
-                        {a.name} · {a.phone} · {a.orderNumber}
+                        {a.name} · {a.phone} · {a.status}
                         <span className="block text-xs text-gray-500">
-                          결제 {a.paidAt || "-"} · 60일 기준{" "}
-                          {a.refundDeadlineAt || "-"}
+                          {a.orderNumber} · 조율=
+                          {a.flexibility || "-"}
+                          {a.proposedWeek1
+                            ? ` · 제안=${a.proposedWeek1}${a.proposedConfirmedAt ? "(확인됨)" : "(미확인)"}`
+                            : ""}
+                          {a.paymentDeadlineAt
+                            ? ` · 마감=${a.paymentDeadlineAt}`
+                            : ""}
+                          {a.proposedWeek1 && !a.proposedConfirmedAt ? (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <a
+                                className="text-blue-700 underline"
+                                href={`/3week/proposal?applicationId=${a.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                재확인링크
+                              </a>
+                            </>
+                          ) : null}
+                          {a.status === "payment_invited" ||
+                          a.status === "pending_payment" ? (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <a
+                                className="text-blue-700 underline"
+                                href={`/3week/pay?applicationId=${a.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                결제링크
+                              </a>
+                            </>
+                          ) : null}
                         </span>
                       </span>
                     </label>
                   ))}
                 </div>
+
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <div>
+                    <label className="block text-xs text-gray-500">결제 마감일</label>
+                    <input
+                      type="datetime-local"
+                      className="rounded border px-2 py-1 text-sm"
+                      value={deadlineByBucket[key] || ""}
+                      onChange={(e) =>
+                        setDeadlineByBucket((prev) => ({
+                          ...prev,
+                          [key]: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={ids.length === 0 || !deadlineByBucket[key]}
+                    onClick={async () => {
+                      const res = await fetch("/api/3week/admin/invite", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "invite",
+                          applicationIds: ids,
+                          week1: b.week1,
+                          paymentDeadlineAt: new Date(
+                            deadlineByBucket[key],
+                          ).toISOString(),
+                        }),
+                      });
+                      setMessage(JSON.stringify(await res.json()));
+                      await refresh();
+                    }}
+                  >
+                    선택 고객 결제 안내
+                  </Button>
+                  <div>
+                    <label className="block text-xs text-gray-500">
+                      다른 일정 제안 (첫 일요일)
+                    </label>
+                    <input
+                      type="date"
+                      className="rounded border px-2 py-1 text-sm"
+                      value={proposeWeek1ByBucket[key] || ""}
+                      onChange={(e) =>
+                        setProposeWeek1ByBucket((prev) => ({
+                          ...prev,
+                          [key]: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={ids.length === 0 || !proposeWeek1ByBucket[key]}
+                    onClick={async () => {
+                      const week1 = proposeWeek1ByBucket[key];
+                      if (week1 === b.week1) {
+                        setMessage(
+                          "이미 선택한 일정과 같으면 제안이 필요 없습니다. 다른 첫 일요일을 입력하세요.",
+                        );
+                        return;
+                      }
+                      const res = await fetch("/api/3week/admin/invite", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "propose",
+                          applicationIds: ids,
+                          week1,
+                        }),
+                      });
+                      setMessage(JSON.stringify(await res.json()));
+                      await refresh();
+                    }}
+                  >
+                    변경 일정 재확인 제안
+                  </Button>
+                </div>
+
                 <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
                   {(
                     [
@@ -304,17 +414,33 @@ export default function ThreeWeekAdminPage() {
                 <Button
                   type="button"
                   className="mt-3"
-                  disabled={ids.length < 5 || ids.length > 7}
-                  onClick={() => void approve(b)}
+                  disabled={
+                    paidIds.filter((id) => ids.includes(id)).length < 5 ||
+                    paidIds.filter((id) => ids.includes(id)).length > 7
+                  }
+                  onClick={async () => {
+                    const assignIds = ids.filter((id) => paidIds.includes(id));
+                    const res = await fetch("/api/3week/admin/approve", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        coach: b.coach,
+                        center: b.center,
+                        week1: b.week1,
+                        applicationIds: assignIds,
+                        ...c,
+                      }),
+                    });
+                    setMessage(JSON.stringify(await res.json()));
+                    await refresh();
+                  }}
                 >
-                  개설 승인 ({ids.length}/7)
+                  결제자 개설 확정 (
+                  {ids.filter((id) => paidIds.includes(id)).length}/7)
                 </Button>
               </div>
             );
           })}
-          {(overview?.matches || []).length === 0 ? (
-            <p className="text-sm text-gray-500">매칭 가능한 결제 대기 건이 없습니다.</p>
-          ) : null}
         </div>
       </section>
 
@@ -331,12 +457,11 @@ export default function ThreeWeekAdminPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "enqueue" }),
               });
-              const data = await res.json();
-              setMessage(JSON.stringify(data));
+              setMessage(JSON.stringify(await res.json()));
               await refresh();
             }}
           >
-            60일/개설실패 대상 생성
+            환불대상 생성
           </Button>
           <Button
             type="button"
@@ -348,12 +473,11 @@ export default function ThreeWeekAdminPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "process-all" }),
               });
-              const data = await res.json();
-              setMessage(JSON.stringify(data));
+              setMessage(JSON.stringify(await res.json()));
               await refresh();
             }}
           >
-            환불 처리 실행
+            환불 실행
           </Button>
           <Button
             type="button"
@@ -363,8 +487,7 @@ export default function ThreeWeekAdminPage() {
               const res = await fetch("/api/3week/admin/sheet-retry", {
                 method: "POST",
               });
-              const data = await res.json();
-              setMessage(JSON.stringify(data));
+              setMessage(JSON.stringify(await res.json()));
               await refresh();
             }}
           >
@@ -378,42 +501,20 @@ export default function ThreeWeekAdminPage() {
                 <th className="border px-2 py-1">주문</th>
                 <th className="border px-2 py-1">상태</th>
                 <th className="border px-2 py-1">사유</th>
-                <th className="border px-2 py-1">시도</th>
                 <th className="border px-2 py-1">오류</th>
-                <th className="border px-2 py-1">액션</th>
               </tr>
             </thead>
             <tbody>
               {(overview?.refunds || []).map((r: any) => (
                 <tr key={r.id}>
                   <td className="border px-2 py-1">
-                    {r.applications?.order_number || r.application_id}
+                    {r.tw3_applications?.order_number ||
+                      r.applications?.order_number ||
+                      r.application_id}
                   </td>
                   <td className="border px-2 py-1">{r.status}</td>
                   <td className="border px-2 py-1">{r.reason}</td>
-                  <td className="border px-2 py-1">{r.attempt_count}</td>
                   <td className="border px-2 py-1">{r.last_error || ""}</td>
-                  <td className="border px-2 py-1">
-                    <button
-                      type="button"
-                      className="text-blue-700 underline"
-                      onClick={async () => {
-                        const res = await fetch("/api/3week/admin/refunds", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            action: "process-one",
-                            applicationId: r.application_id,
-                            forceRetry: true,
-                          }),
-                        });
-                        setMessage(JSON.stringify(await res.json()));
-                        await refresh();
-                      }}
-                    >
-                      재시도
-                    </button>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -427,14 +528,13 @@ export default function ThreeWeekAdminPage() {
           <table className="min-w-full border">
             <thead>
               <tr className="bg-slate-50 text-left">
-                <th className="border px-2 py-1">주문</th>
+                <th className="border px-2 py-1">신청번호</th>
                 <th className="border px-2 py-1">상태</th>
                 <th className="border px-2 py-1">코치</th>
                 <th className="border px-2 py-1">센터</th>
                 <th className="border px-2 py-1">고객</th>
-                <th className="border px-2 py-1">결제일</th>
-                <th className="border px-2 py-1">60일</th>
-                <th className="border px-2 py-1">시트오류</th>
+                <th className="border px-2 py-1">조율</th>
+                <th className="border px-2 py-1">결제마감</th>
               </tr>
             </thead>
             <tbody>
@@ -447,25 +547,17 @@ export default function ThreeWeekAdminPage() {
                   <td className="border px-2 py-1">
                     {a.customer_name} {a.customer_phone}
                   </td>
-                  <td className="border px-2 py-1">{a.paid_at || ""}</td>
-                  <td className="border px-2 py-1">{a.refund_deadline_at || ""}</td>
-                  <td className="border px-2 py-1">{a.sheet_sync_error || ""}</td>
+                  <td className="border px-2 py-1">
+                    {a.schedule_flexibility || ""}
+                  </td>
+                  <td className="border px-2 py-1">
+                    {a.payment_deadline_at || a.refund_deadline_at || ""}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-sm font-bold">감사 로그</h2>
-        <ul className="mt-2 space-y-1 text-xs text-gray-700">
-          {(overview?.events || []).map((e: any) => (
-            <li key={e.id}>
-              {e.created_at} · {e.actor} · {e.action} · {e.entity_id}
-            </li>
-          ))}
-        </ul>
       </section>
     </main>
   );

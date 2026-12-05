@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       db.client
         .from("tw3_applications")
         .select(
-          "id,order_number,status,coach,center,customer_name,customer_phone,paid_at,refund_deadline_at,course_id,sheet_sync_error,created_at",
+          "id,order_number,status,coach,center,customer_name,customer_phone,paid_at,payment_deadline_at,refund_deadline_at,schedule_flexibility,proposed_week1_date,proposed_confirmed_at,course_id,sheet_sync_error,created_at",
         )
         .order("created_at", { ascending: false })
         .limit(200),

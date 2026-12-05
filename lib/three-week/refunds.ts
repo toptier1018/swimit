@@ -54,26 +54,49 @@ async function cancelTossPayment(params: {
   return { ok: true, result };
 }
 
-/** 60일 경과·개설실패 대상을 refunds 테이블에 생성 */
+/** 개설실패·마감일/60일 경과 결제건을 refunds 테이블에 생성 (기존 즉시결제 60일 규칙 보존) */
 export async function enqueueDueRefunds() {
   const db = getThreeWeekDb();
   if (!db.ok) return { ok: false as const, error: db.error, code: db.code };
 
-  const now = new Date().toISOString();
-  const { data: due, error } = await db.client
+  const nowMs = Date.now();
+  const { data: candidates, error } = await db.client
     .from("tw3_applications")
-    .select("id,order_number,status,refund_deadline_at")
-    .in("status", ["paid_waiting", "open_failed", "refund_needed", "refund_failed"])
-    .or(`status.eq.open_failed,refund_deadline_at.lte.${now}`);
+    .select(
+      "id,order_number,status,refund_deadline_at,payment_deadline_at,refund_policy,paid_at",
+    )
+    .in("status", ["paid_waiting", "open_failed", "refund_needed", "refund_failed"]);
 
   if (error) return { ok: false as const, error: error.message };
 
+  const due = (candidates || []).filter((app: {
+    status: string;
+    refund_deadline_at: string | null;
+    payment_deadline_at: string | null;
+    refund_policy: string | null;
+    paid_at: string | null;
+  }) => {
+    if (app.status === "open_failed" || app.status === "refund_needed" || app.status === "refund_failed") {
+      return true;
+    }
+    if (app.status !== "paid_waiting" || !app.paid_at) return false;
+    if (app.refund_policy === "legacy_60_days") {
+      if (!app.refund_deadline_at) return false;
+      return new Date(app.refund_deadline_at).getTime() <= nowMs;
+    }
+    // payment_deadline 정책
+    if (!app.payment_deadline_at) return false;
+    return new Date(app.payment_deadline_at).getTime() <= nowMs;
+  });
+
   let created = 0;
-  for (const app of due || []) {
+  for (const app of due) {
     const reason =
       app.status === "open_failed"
         ? "개설 실패로 전액 환불"
-        : "결제일부터 60일 이내 미개설로 전액 환불";
+        : app.refund_policy === "legacy_60_days"
+          ? "결제일부터 60일 이내 미개설로 전액 환불"
+          : "결제 마감일까지 개설 조건 미충족으로 전액 환불";
 
     const idempotencyKey = `tw3-refund-${app.id}`;
     const { error: upsertError } = await db.client.from("tw3_refunds").upsert(
@@ -100,8 +123,8 @@ export async function enqueueDueRefunds() {
     }
   }
 
-  console.log("[3주과정환불] 대상 큐:", { scanned: (due || []).length, created });
-  return { ok: true as const, scanned: (due || []).length, created };
+  console.log("[3주과정환불] 대상 큐:", { scanned: due.length, created });
+  return { ok: true as const, scanned: due.length, created };
 }
 
 export async function processRefund(params: {

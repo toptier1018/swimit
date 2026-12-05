@@ -42,12 +42,18 @@ function getSheetsClient() {
 
 function statusLabel(status: string): string {
   switch (status) {
+    case "pre_applied":
+      return "사전신청완료·개설검토중";
+    case "under_review":
+      return "개설검토중";
+    case "payment_invited":
+      return "결제안내됨";
     case "pending_payment":
       return "결제대기";
     case "paid_waiting":
       return "결제완료·개설대기";
     case "assigned":
-      return "개설배정";
+      return "개설확정";
     case "open_failed":
       return "개설실패";
     case "refund_needed":
@@ -155,10 +161,20 @@ async function buildApplicationRow(applicationId: string) {
     app.order_number || "",
     statusLabel(String(app.status || "")),
     app.paid_at || "",
-    app.refund_deadline_at || "",
+    // 기존 시트 열명「60일 환불 기준일」유지. 신규는 결제마감일, 레거시는 60일 기준일.
+    app.refund_policy === "legacy_60_days"
+      ? app.refund_deadline_at || ""
+      : app.payment_deadline_at || app.refund_deadline_at || "",
     app.course_id || "",
     refund?.status ? statusLabel(String(refund.status)) : "",
-    "",
+    [
+      app.schedule_flexibility
+        ? `조율=${app.schedule_flexibility}`
+        : "",
+      app.refund_policy ? `환불정책=${app.refund_policy}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
   ];
 }
 

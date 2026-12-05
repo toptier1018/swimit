@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -21,25 +21,24 @@ type Slot = {
 
 type Center = { id: string; label: string; note: string };
 
-const STORAGE_PREFIX = "tw3_pay_";
-
 export default function ThreeWeekApplyPage() {
+  const router = useRouter();
   const [coaches, setCoaches] = useState<string[]>([]);
   const [centers, setCenters] = useState<Center[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [amount, setAmount] = useState(290000);
-  const [paymentsEnabled, setPaymentsEnabled] = useState(false);
-  const [readiness, setReadiness] = useState<Record<string, unknown>>({});
+  const [applicationsEnabled, setApplicationsEnabled] = useState(false);
   const [coach, setCoach] = useState("");
   const [centerId, setCenterId] = useState("");
   const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
+  const [flexibility, setFlexibility] = useState<"" | "selected_only" | "other_ok">("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [privacyAgreed, setPrivacyAgreed] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
   const [error, setError] = useState("");
-  const [paying, setPaying] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,8 +47,7 @@ export default function ThreeWeekApplyPage() {
         const res = await fetch("/api/3week/slots");
         const data = await res.json();
         console.log("[3주과정UI] 설정 로드:", {
-          paymentsEnabled: data.paymentsEnabled,
-          readiness: data.readiness,
+          applicationsEnabled: data.applicationsEnabled,
           slots: data.slots?.length,
         });
         setCoaches(data.coaches || []);
@@ -57,8 +55,7 @@ export default function ThreeWeekApplyPage() {
         setSlots(data.slots || []);
         setNotices(data.notices || []);
         setAmount(data.amount || 290000);
-        setPaymentsEnabled(Boolean(data.paymentsEnabled));
-        setReadiness(data.readiness || {});
+        setApplicationsEnabled(Boolean(data.applicationsEnabled));
       } catch (e) {
         console.error("[3주과정UI] 설정 로드 실패:", e);
         setError("페이지 정보를 불러오지 못했습니다.");
@@ -75,13 +72,24 @@ export default function ThreeWeekApplyPage() {
       Boolean(coach) &&
       Boolean(centerId) &&
       selectedSlots.length > 0 &&
+      Boolean(flexibility) &&
       name.trim().length >= 2 &&
       phoneDigits.length >= 10 &&
       privacyAgreed &&
       termsAgreed &&
-      !paying
+      !submitting
     );
-  }, [coach, centerId, selectedSlots, name, phone, privacyAgreed, termsAgreed, paying]);
+  }, [
+    coach,
+    centerId,
+    selectedSlots,
+    flexibility,
+    name,
+    phone,
+    privacyAgreed,
+    termsAgreed,
+    submitting,
+  ]);
 
   const toggleSlot = (id: string) => {
     setSelectedSlots((prev) =>
@@ -89,30 +97,28 @@ export default function ThreeWeekApplyPage() {
     );
   };
 
-  const startPayment = async () => {
+  const submitFreeApplication = async () => {
     setError("");
-    setPaying(true);
+    setSubmitting(true);
     try {
-      if (!paymentsEnabled) {
-        setError(
-          "사전결제가 아직 열리지 않았습니다. 데이터베이스·운영표·테스트 결제 연결이 끝난 뒤 오픈됩니다.",
-        );
+      if (!applicationsEnabled) {
+        setError("사전 신청이 잠시 중단되었습니다.");
         return;
       }
-
-      console.log("[3주과정UI] 결제 시작", {
+      console.log("[3주과정UI] 무료 사전신청 시작", {
         coach,
         centerId,
         slots: selectedSlots.length,
+        flexibility,
       });
-
-      const res = await fetch("/api/3week/create-order", {
+      const res = await fetch("/api/3week/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           coach,
           centerId,
           slotWeek1Dates: selectedSlots,
+          scheduleFlexibility: flexibility,
           name: name.trim(),
           phone,
           privacyAgreed,
@@ -121,43 +127,17 @@ export default function ThreeWeekApplyPage() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setError(data?.error || "결제를 시작할 수 없습니다.");
+        setError(data?.error || "신청을 저장하지 못했습니다.");
         return;
       }
-      if (Number(data.amount) !== amount) {
-        setError("결제 금액이 올바르지 않습니다.");
-        return;
-      }
-
-      sessionStorage.setItem(
-        `${STORAGE_PREFIX}${data.tossOrderId}`,
-        JSON.stringify({
-          name: name.trim(),
-          phone: data.customerPhone,
-          orderNumber: data.orderNumber,
-        }),
+      router.push(
+        `/3week/done?orderNumber=${encodeURIComponent(data.orderNumber)}&name=${encodeURIComponent(data.customerName || name.trim())}`,
       );
-
-      const toss = await loadTossPayments(data.clientKey);
-      const payment = toss.payment({ customerKey: "ANONYMOUS" });
-      await payment.requestPayment({
-        method: "CARD",
-        amount: { currency: "KRW", value: data.amount },
-        orderId: data.tossOrderId,
-        orderName: data.orderName,
-        successUrl: `${window.location.origin}/3week/success`,
-        failUrl: `${window.location.origin}/3week/fail`,
-        customerName: data.customerName || name.trim(),
-        customerMobilePhone:
-          String(data.customerPhone || "").replace(/\D/g, "").length >= 10
-            ? String(data.customerPhone).replace(/\D/g, "")
-            : undefined,
-      });
     } catch (e: any) {
-      console.error("[3주과정UI] 결제 오류:", e);
-      setError(e?.message || "결제 중 오류가 발생했습니다.");
+      console.error("[3주과정UI] 신청 오류:", e);
+      setError(e?.message || "신청 중 오류가 발생했습니다.");
     } finally {
-      setPaying(false);
+      setSubmitting(false);
     }
   };
 
@@ -183,27 +163,23 @@ export default function ThreeWeekApplyPage() {
       <h1 className="break-keep text-2xl font-extrabold text-gray-950">
         코치별 3주 집중 과정
         <span className="mt-1 block text-base font-semibold text-gray-600">
-          사전결제 신청
+          무료 사전 신청
         </span>
       </h1>
       <p className="mt-3 break-keep text-sm leading-6 text-gray-700">
-        매주 일요일 오후 2시~5시, 총 3주 · 수강료{" "}
+        매주 일요일 오후 2시~5시, 연속 3주 · 수강료{" "}
         {amount.toLocaleString()}원
       </p>
-      <p className="mt-2 break-keep rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950">
-        결제는 <strong>개설 대기</strong>입니다. 결제 완료가 수업 개설이나 날짜
-        확정을 의미하지 않습니다.
+      <p className="mt-2 break-keep rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-6 text-blue-950">
+        지금은 <strong>무료 사전 신청</strong>만 받습니다. 신청만으로 수업이
+        확정되지 않으며, 결제는 일정·대관 확인 후 따로 안내합니다.
       </p>
 
-      {!paymentsEnabled ? (
+      {!applicationsEnabled ? (
         <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          사전결제가 아직 열리지 않았습니다. 잠시 후 다시 시도해 주세요.
+          사전 신청이 잠시 중단되었습니다.
         </div>
-      ) : (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          사전결제가 열려 있습니다. 결제 후 상태는 「결제 완료 · 개설 대기」입니다.
-        </div>
-      )}
+      ) : null}
 
       <section className="mt-8 space-y-3">
         <h2 className="text-sm font-bold text-gray-950">1. 코치 선택</h2>
@@ -284,7 +260,8 @@ export default function ThreeWeekApplyPage() {
       <section className="mt-8 space-y-3">
         <h2 className="text-sm font-bold text-gray-950">2. 센터(대관 후보) 선택</h2>
         <p className="text-xs text-gray-500">
-          아래 센터는 대관 후보입니다. 모든 날짜의 대관이 확정된 상태가 아닙니다.
+          아래 센터는 대관 후보입니다. 실제 대관 확인 전에는 확정된 장소가
+          아닙니다. 은평·동탄은 따로 집계됩니다.
         </p>
         <div className="space-y-2">
           {centers.map((c) => (
@@ -310,8 +287,8 @@ export default function ThreeWeekApplyPage() {
           3. 참여 가능한 3주 일정 (복수 선택)
         </h2>
         <p className="break-keep text-xs leading-5 text-gray-500">
-          각 일정은 연속된 일요일 세 날짜이며, 선택한 세 날짜에 모두 참여할 수
-          있어야 합니다. 희망 일정이며 코치·센터 확정 일정이 아닙니다.
+          각 일정은 연속된 일요일 세 날짜입니다. 세 날짜 모두 참여할 수 있을
+          때만 선택해 주세요. 희망 일정이며 코치·센터 확정 일정이 아닙니다.
         </p>
         <div className="space-y-2">
           {slots.map((slot) => {
@@ -342,7 +319,53 @@ export default function ThreeWeekApplyPage() {
       </section>
 
       <section className="mt-8 space-y-3">
-        <h2 className="text-sm font-bold text-gray-950">4. 이름 · 연락처</h2>
+        <h2 className="text-sm font-bold text-gray-950">
+          4. 개설이 어려울 때 일정 조율
+        </h2>
+        <div className="space-y-2">
+          <label
+            className={`flex cursor-pointer gap-3 rounded-xl border px-3 py-3 ${
+              flexibility === "selected_only"
+                ? "border-blue-600 bg-blue-50"
+                : "border-gray-200 bg-white"
+            }`}
+          >
+            <input
+              type="radio"
+              name="flexibility"
+              checked={flexibility === "selected_only"}
+              onChange={() => setFlexibility("selected_only")}
+            />
+            <span className="text-sm leading-6 text-gray-800">
+              선택한 3주 일정 안에서만 참여 가능합니다.
+            </span>
+          </label>
+          <label
+            className={`flex cursor-pointer gap-3 rounded-xl border px-3 py-3 ${
+              flexibility === "other_ok"
+                ? "border-blue-600 bg-blue-50"
+                : "border-gray-200 bg-white"
+            }`}
+          >
+            <input
+              type="radio"
+              name="flexibility"
+              checked={flexibility === "other_ok"}
+              onChange={() => setFlexibility("other_ok")}
+            />
+            <span className="text-sm leading-6 text-gray-800">
+              다른 연속 3주 일정도 확인 후 조율 가능합니다.
+              <span className="mt-1 block text-xs text-gray-500">
+                ※ 새 일정이 제안되면 세 날짜 전체 참여 가능 여부를 다시 확인받은
+                뒤에만 결제 안내가 됩니다.
+              </span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section className="mt-8 space-y-3">
+        <h2 className="text-sm font-bold text-gray-950">5. 이름 · 연락처</h2>
         <div className="space-y-2">
           <input
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
@@ -361,7 +384,7 @@ export default function ThreeWeekApplyPage() {
       </section>
 
       <section className="mt-8 space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-        <h2 className="text-sm font-bold text-gray-950">5. 안내 확인</h2>
+        <h2 className="text-sm font-bold text-gray-950">6. 안내 확인</h2>
         <ul className="space-y-1.5 text-sm leading-6 text-gray-700">
           {notices.map((n) => (
             <li key={n}>· {n}</li>
@@ -381,7 +404,8 @@ export default function ThreeWeekApplyPage() {
               onCheckedChange={(v) => setTermsAgreed(Boolean(v))}
             />
             <span>
-              개설 대기·60일 미개설 전액 환불·대관 후보 안내를 확인했습니다.
+              무료 사전신청·개설 검토·결제 안내·결제자 5명 이상 시 개설 확정
+              안내를 확인했습니다.
             </span>
           </label>
         </div>
@@ -397,14 +421,12 @@ export default function ThreeWeekApplyPage() {
           size="lg"
           className="h-12 w-full text-base font-bold"
           disabled={!canSubmit}
-          onClick={() => void startPayment()}
+          onClick={() => void submitFreeApplication()}
         >
-          {paying
-            ? "결제 진행 중…"
-            : `${amount.toLocaleString()}원 사전결제 (개설 대기)`}
+          {submitting ? "신청 저장 중…" : "무료 사전 신청하기"}
         </Button>
         <p className="mt-2 text-center text-xs text-gray-500">
-          결제 직후 상태는 「결제 완료 · 개설 대기」로 표시됩니다.
+          완료 후 상태는 「사전 신청 완료 · 개설 검토 중」입니다.
         </p>
       </div>
     </main>

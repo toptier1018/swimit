@@ -1,52 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createThreeWeekPendingApplication } from "@/lib/three-week/payments";
+import { NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json().catch(() => ({}));
-    console.log("[3주과정API] 주문 생성 요청:", {
-      coach: body?.coach,
-      centerId: body?.centerId,
-      slots: Array.isArray(body?.slotWeek1Dates)
-        ? body.slotWeek1Dates.length
-        : 0,
-    });
-
-    const result = await createThreeWeekPendingApplication({
-      coach: body?.coach,
-      centerId: body?.centerId,
-      slotWeek1Dates: body?.slotWeek1Dates,
-      name: body?.name,
-      phone: body?.phone,
-      privacyAgreed: Boolean(body?.privacyAgreed),
-      termsAgreed: Boolean(body?.termsAgreed),
-    });
-
-    if (!result.ok) {
-      const status =
-        result.code === "PAYMENTS_DISABLED" ||
-        result.code === "WRONG_PROJECT" ||
-        result.code === "DB_NOT_CONFIGURED" ||
-        result.code === "LIVE_BLOCKED"
-          ? 503
-          : 400;
-      return NextResponse.json(
-        { success: false, error: result.error, code: result.code },
-        { status },
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      ...result,
-      customerName: body?.name,
-      customerPhone: String(body?.phone || "").replace(/\D/g, ""),
-    });
-  } catch (error) {
-    console.error("[3주과정API] 주문 생성 예외:", error);
-    return NextResponse.json(
-      { success: false, error: "주문을 생성하지 못했습니다." },
-      { status: 500 },
-    );
-  }
+/**
+ * 기존 즉시결제 주문 API — 무료 사전신청 전환 후 비활성화.
+ * 결제는 /api/3week/pay/start (결제 안내 받은 신청건)만 허용.
+ */
+export async function POST() {
+  console.warn("[3주과정API] create-order 차단: 무료 사전신청 흐름으로 전환됨");
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "즉시 결제는 더 이상 지원하지 않습니다. 무료 사전 신청(/3week) 후 일정·대관 확인이 되면 결제 안내를 드립니다.",
+      code: "IMMEDIATE_PAY_DISABLED",
+    },
+    { status: 410 },
+  );
 }

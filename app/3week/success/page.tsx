@@ -86,7 +86,10 @@ function SuccessContent() {
       </p>
       <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-left text-sm leading-6 text-blue-950">
         <p>· 같은 코치·센터·3주 일정 결제자 5명 이상 + 대관·코치 확인 후 개설됩니다.</p>
-        <p className="mt-1">· 60일 이내 미개설 또는 개설 불가 시 전액 환불됩니다.</p>
+        <p className="mt-1">
+          · 결제 마감일까지 개설 조건이 안 되거나 개설이 불가능하면 전액
+          환불됩니다. (기존 즉시결제 고객은 결제일 기준 60일 규칙이 유지됩니다.)
+        </p>
         <p className="mt-1">· 주문번호: {orderNumber}</p>
         <p className="mt-1">· 결제금액: {amount.toLocaleString()}원</p>
       </div>

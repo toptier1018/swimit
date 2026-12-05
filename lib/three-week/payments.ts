@@ -46,11 +46,10 @@ export function getThreeWeekTossConfig():
   const allowLive = process.env.THREE_WEEK_ALLOW_LIVE_PAYMENTS === "true";
 
   if (!isTest && !allowLive) {
-    console.error("[3주과정결제] 라이브 키 차단 — 테스트 키 또는 허용 플래그 필요");
+    console.error("[3주과정결제] 라이브 키 차단");
     return {
       ok: false,
-      error:
-        "3주 과정 결제는 테스트 환경 키가 필요합니다. 라이브 결제는 아직 열리지 않았습니다.",
+      error: "3주 과정 결제는 테스트 환경 키가 필요합니다.",
       code: "LIVE_BLOCKED",
     };
   }
@@ -78,9 +77,8 @@ export function paymentsEnabled(): boolean {
   return process.env.THREE_WEEK_PAYMENTS_ENABLED === "true";
 }
 
-export async function createThreeWeekPendingApplication(
-  input: ThreeWeekApplicationInput,
-): Promise<
+/** 결제 안내된 신청건만 Toss 결제 시작 */
+export async function startInvitedPayment(applicationId: string): Promise<
   | {
       ok: true;
       orderNumber: string;
@@ -88,88 +86,91 @@ export async function createThreeWeekPendingApplication(
       amount: number;
       clientKey: string;
       orderName: string;
+      customerName: string;
+      customerPhone: string;
+      paymentDeadlineAt: string | null;
     }
   | { ok: false; error: string; code?: string }
 > {
   if (!paymentsEnabled()) {
     return {
       ok: false,
-      error:
-        "3주 과정 사전결제가 아직 열리지 않았습니다. 데이터베이스·시트·테스트 결제 연결 후 오픈됩니다.",
+      error: "결제 기능이 아직 열리지 않았습니다.",
       code: "PAYMENTS_DISABLED",
     };
   }
-
   const db = getThreeWeekDb();
   if (!db.ok) return { ok: false, error: db.error, code: db.code };
-
   const toss = getThreeWeekTossConfig();
   if (!toss.ok) return { ok: false, error: toss.error, code: toss.code };
 
-  const validated = validateThreeWeekApplication(input);
-  if (!validated.ok) return { ok: false, error: validated.error, code: "INVALID" };
-
-  const { tossOrderId, orderNumber } = createThreeWeekOrderIds();
-  const nowIso = new Date().toISOString();
-
   const { data: app, error } = await db.client
     .from("tw3_applications")
-    .insert({
-      order_number: orderNumber,
-      toss_order_id: tossOrderId,
-      coach: validated.data.coach,
-      center: validated.data.centerLabel,
-      customer_name: validated.data.name,
-      customer_phone: validated.data.phone,
-      amount: THREE_WEEK_AMOUNT,
-      status: "pending_payment",
-      privacy_agreed_at: nowIso,
-      terms_agreed_at: nowIso,
-    })
-    .select("id")
-    .single();
-
-  if (error || !app?.id) {
-    console.error("[3주과정결제] 신청 insert 실패:", error?.message);
-    return { ok: false, error: "신청을 저장하지 못했습니다.", code: "DB_INSERT" };
+    .select("*")
+    .eq("id", applicationId)
+    .maybeSingle();
+  if (error || !app) {
+    return { ok: false, error: "신청을 찾을 수 없습니다.", code: "NOT_FOUND" };
+  }
+  if (app.status !== "payment_invited" && app.status !== "pending_payment") {
+    return {
+      ok: false,
+      error: "아직 결제 안내 대상이 아닙니다.",
+      code: "NOT_INVITED",
+    };
+  }
+  if (
+    app.payment_deadline_at &&
+    new Date(app.payment_deadline_at).getTime() < Date.now()
+  ) {
+    return {
+      ok: false,
+      error: "결제 마감일이 지났습니다. 운영자에게 문의해 주세요.",
+      code: "DEADLINE",
+    };
+  }
+  // 변경 일정 제안이 있으면 고객 재확인 필수
+  if (app.proposed_week1_date && !app.proposed_confirmed_at) {
+    return {
+      ok: false,
+      error: "제안된 새 일정의 참여 가능 여부를 먼저 확인해 주세요.",
+      code: "PROPOSAL_PENDING",
+    };
   }
 
-  const slotRows = validated.data.slots.map((s) => ({
-    application_id: app.id,
-    week1_date: s.week1,
-    week2_date: s.week2,
-    week3_date: s.week3,
-  }));
-  const { error: slotError } = await db.client
-    .from("tw3_application_slots")
-    .insert(slotRows);
-  if (slotError) {
-    console.error("[3주과정결제] 슬롯 insert 실패:", slotError.message);
-    await db.client.from("tw3_applications").delete().eq("id", app.id);
-    return { ok: false, error: "일정 저장에 실패했습니다.", code: "DB_SLOT" };
+  let tossOrderId = app.toss_order_id as string | null;
+  if (!tossOrderId) {
+    tossOrderId = createThreeWeekOrderIds().tossOrderId;
+    const { error: updErr } = await db.client
+      .from("tw3_applications")
+      .update({
+        toss_order_id: tossOrderId,
+        status: "pending_payment",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", app.id)
+      .in("status", ["payment_invited", "pending_payment"]);
+    if (updErr) {
+      return { ok: false, error: "결제 주문 생성에 실패했습니다.", code: "DB" };
+    }
   }
 
-  await logThreeWeekEvent({
-    actor: validated.data.phone,
-    action: "order_created",
-    entityType: "application",
-    entityId: app.id,
-    detail: { orderNumber, coach: validated.data.coach, slots: slotRows.length },
-  });
-
-  console.log("[3주과정결제] 주문 생성:", {
-    orderNumber,
-    amount: THREE_WEEK_AMOUNT,
-    tossMode: toss.mode,
+  console.log("[3주과정결제] 안내 결제 시작:", {
+    applicationId,
+    tossOrderId,
+    mode: toss.mode,
   });
 
   return {
     ok: true,
-    orderNumber,
+    orderNumber: app.order_number,
     tossOrderId,
     amount: THREE_WEEK_AMOUNT,
     clientKey: toss.clientKey,
     orderName: THREE_WEEK_ORDER_NAME,
+    customerName: app.customer_name,
+    customerPhone: app.customer_phone,
+    paymentDeadlineAt: app.payment_deadline_at || null,
   };
 }
 
@@ -203,10 +204,8 @@ async function confirmTossPayment(params: {
     string,
     unknown
   >;
-
   if (!tossRes.ok) {
     const code = String(payment.code || "");
-    // 이미 승인된 결제
     if (code === "ALREADY_PROCESSED_PAYMENT") {
       return { success: true, alreadyProcessed: true, payment };
     }
@@ -242,7 +241,6 @@ export async function confirmThreeWeekPayment(params: {
 
   const db = getThreeWeekDb();
   if (!db.ok) return { success: false, error: db.error, code: db.code };
-
   const toss = getThreeWeekTossConfig();
   if (!toss.ok) return { success: false, error: toss.error, code: toss.code };
 
@@ -251,7 +249,6 @@ export async function confirmThreeWeekPayment(params: {
     .select("*")
     .eq("toss_order_id", tossOrderId)
     .maybeSingle();
-
   if (error || !app) {
     return { success: false, error: "주문을 찾을 수 없습니다.", code: "NOT_FOUND" };
   }
@@ -261,10 +258,6 @@ export async function confirmThreeWeekPayment(params: {
     app.status === "assigned" ||
     app.status === "refunded"
   ) {
-    console.log("[3주과정결제] 이미 처리된 주문:", {
-      orderNumber: app.order_number,
-      status: app.status,
-    });
     return {
       success: true,
       orderNumber: app.order_number,
@@ -275,16 +268,12 @@ export async function confirmThreeWeekPayment(params: {
     };
   }
 
-  if (app.status !== "pending_payment") {
+  if (!["pending_payment", "payment_invited"].includes(app.status)) {
     return {
       success: false,
       error: "결제할 수 없는 주문 상태입니다.",
       code: "BAD_STATUS",
     };
-  }
-
-  if (Number(app.amount) !== THREE_WEEK_AMOUNT) {
-    return { success: false, error: "결제 금액이 올바르지 않습니다.", code: "AMOUNT" };
   }
 
   const confirmed = await confirmTossPayment({
@@ -293,13 +282,18 @@ export async function confirmThreeWeekPayment(params: {
     amount: THREE_WEEK_AMOUNT,
     secretKey: toss.secretKey,
   });
-  if (!confirmed.success) {
-    return confirmed;
-  }
+  if (!confirmed.success) return confirmed;
 
   const paidAt = new Date();
-  const deadline = new Date(paidAt);
-  deadline.setDate(deadline.getDate() + THREE_WEEK_REFUND_DAYS);
+  // 기존 즉시결제(legacy)만 60일. 신규 결제안내는 마감일 정책.
+  const isLegacy = app.refund_policy === "legacy_60_days";
+  const deadline = isLegacy
+    ? (() => {
+        const d = new Date(paidAt);
+        d.setDate(d.getDate() + THREE_WEEK_REFUND_DAYS);
+        return d.toISOString();
+      })()
+    : app.payment_deadline_at || null;
 
   const { data: updated, error: updError } = await db.client
     .from("tw3_applications")
@@ -307,11 +301,12 @@ export async function confirmThreeWeekPayment(params: {
       status: "paid_waiting",
       payment_key: paymentKey,
       paid_at: paidAt.toISOString(),
-      refund_deadline_at: deadline.toISOString(),
+      refund_deadline_at: deadline,
+      refund_policy: isLegacy ? "legacy_60_days" : "payment_deadline",
       updated_at: new Date().toISOString(),
     })
     .eq("id", app.id)
-    .eq("status", "pending_payment")
+    .in("status", ["pending_payment", "payment_invited"])
     .select("*")
     .maybeSingle();
 
@@ -319,39 +314,24 @@ export async function confirmThreeWeekPayment(params: {
     console.error("[3주과정결제] 상태 갱신 실패 — Toss는 승인됨:", updError.message);
   }
 
-  const finalApp = updated || {
-    ...app,
-    status: "paid_waiting",
-    order_number: app.order_number,
-    amount: app.amount,
-    customer_name: app.customer_name,
-  };
-
+  const finalApp = updated || app;
   await logThreeWeekEvent({
     actor: app.customer_phone,
     action: "payment_confirmed",
     entityType: "application",
     entityId: app.id,
-    detail: {
-      orderNumber: app.order_number,
-      alreadyProcessed: confirmed.alreadyProcessed || false,
-    },
+    detail: { orderNumber: app.order_number },
   });
-
-  // 시트 동기화는 실패해도 결제 상태 유지
   try {
     await enqueueThreeWeekSheetSync({
       eventType: "payment_paid_waiting",
       applicationId: app.id,
     });
   } catch (e) {
-    console.error("[3주과정결제] 시트 큐 등록 실패:", e);
+    console.error("[3주과정결제] 시트 큐 실패:", e);
   }
 
-  console.log("[3주과정결제] 결제 완료 · 개설 대기:", {
-    orderNumber: finalApp.order_number,
-  });
-
+  console.log("[3주과정결제] 결제 완료 · 개설 대기:", finalApp.order_number);
   return {
     success: true,
     orderNumber: finalApp.order_number,

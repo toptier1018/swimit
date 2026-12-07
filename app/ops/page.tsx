@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { OpsCharts } from "@/components/ops/ops-charts";
+import {
+  OpsCharts,
+  type OpsChartFilter,
+} from "@/components/ops/ops-charts";
 
 type Section =
   | "profit"
@@ -131,13 +134,17 @@ export default function OpsAdminPage() {
   }, []);
 
   const loadSection = useCallback(
-    async (force = false) => {
+    async (
+      force = false,
+      override?: Partial<Record<string, string | boolean | undefined>>,
+    ) => {
       setLoading(true);
       setError("");
       setSelected(new Set());
       try {
+        const merged = { ...filters, ...(override || {}) };
         const params = new URLSearchParams({ section });
-        Object.entries(filters).forEach(([k, v]) => {
+        Object.entries(merged).forEach(([k, v]) => {
           if (v === undefined || v === "" || v === false) return;
           if (k === "includeCenterTotal") {
             if (v) params.set("includeCenterTotal", "1");
@@ -163,6 +170,49 @@ export default function OpsAdminPage() {
       }
     },
     [filters, section],
+  );
+
+  const applyChartFilter = useCallback(
+    (patch: OpsChartFilter) => {
+      const next: Partial<Record<string, string | boolean | undefined>> = {};
+      if (patch.center) {
+        setCenter(patch.center);
+        next.center = patch.center;
+      }
+      if (patch.program) {
+        setProgram(patch.program);
+        next.program = patch.program;
+      }
+      if (patch.stroke) {
+        setStroke(patch.stroke);
+        next.stroke = patch.stroke;
+      }
+      if (patch.className) {
+        setClassName(patch.className);
+        setStroke(patch.className);
+        next.className = patch.className;
+        next.stroke = patch.className;
+      }
+      if (patch.reservationStatus) {
+        setReservationStatus(patch.reservationStatus);
+        next.reservationStatus = patch.reservationStatus;
+      }
+      if (patch.date) {
+        setDate(patch.date);
+        setDateFrom(patch.date);
+        setDateTo(patch.date);
+        next.date = patch.date;
+        next.dateFrom = patch.date;
+        next.dateTo = patch.date;
+      }
+      console.log("[운영관리UI] 그래프 클릭 → 필터", patch);
+      void loadSection(false, next).then(() => {
+        document
+          .getElementById("ops-result-table")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    },
+    [loadSection],
   );
 
   useEffect(() => {
@@ -749,13 +799,21 @@ export default function OpsAdminPage() {
       ) : null}
 
       {!loading && showCharts && rows.length ? (
-        <OpsCharts section={section} rows={rows} summary={result?.summary} />
+        <OpsCharts
+          section={section}
+          rows={rows}
+          summary={result?.summary}
+          onFilter={applyChartFilter}
+        />
       ) : null}
 
       {loading ? (
         <p className="mt-4 text-sm text-gray-500">불러오는 중…</p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-xl border">
+        <div
+          id="ops-result-table"
+          className="mt-4 overflow-x-auto rounded-xl border"
+        >
           <table className="min-w-full text-left text-xs sm:text-sm">
             <thead className="bg-slate-100">
               <tr>

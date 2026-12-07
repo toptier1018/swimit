@@ -7,6 +7,5 @@ export async function GET() {
     success: true,
     mode: conf.mode,
     email: conf.email,
-    configured: conf.configured,
   });
 }

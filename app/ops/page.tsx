@@ -36,12 +36,6 @@ const SECTIONS: { id: Section; label: string }[] = [
 ];
 
 export default function OpsAdminPage() {
-  const [authChecked, setAuthChecked] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [password, setPassword] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [email, setEmail] = useState("");
-
   const [ready, setReady] = useState(false);
   const [section, setSection] = useState<Section>("profit");
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -104,18 +98,6 @@ export default function OpsAdminPage() {
     ],
   );
 
-  const checkSession = useCallback(async () => {
-    const res = await fetch("/api/ops/session");
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      setLoggedIn(true);
-      setEmail(data?.email || "");
-      return true;
-    }
-    setLoggedIn(false);
-    return false;
-  }, []);
-
   const loadMeta = useCallback(async (force = false) => {
     const res = await fetch(
       `/api/ops/query?section=meta${force ? "&refresh=1" : ""}`,
@@ -172,55 +154,20 @@ export default function OpsAdminPage() {
   useEffect(() => {
     void (async () => {
       try {
-        const ok = await checkSession();
-        setAuthChecked(true);
-        if (!ok) return;
+        console.log("[운영관리UI] 비밀번호 없이 바로 시작");
         await loadMeta();
         setReady(true);
       } catch (e: any) {
         setError(e?.message || "초기 로드 실패");
-        setAuthChecked(true);
         setReady(true);
       }
     })();
-  }, [checkSession, loadMeta]);
+  }, [loadMeta]);
 
   useEffect(() => {
-    if (!ready || !loggedIn) return;
+    if (!ready) return;
     void loadSection(false);
-  }, [ready, loggedIn, section]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const login = async () => {
-    setLoginError("");
-    try {
-      console.log("[운영관리UI] 로그인 시도");
-      const res = await fetch("/api/ops/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setLoginError(data?.error || "로그인 실패");
-        return;
-      }
-      setEmail(data.email || "");
-      setLoggedIn(true);
-      setPassword("");
-      await loadMeta();
-      setReady(true);
-    } catch (e: any) {
-      setLoginError(e?.message || "로그인 오류");
-    }
-  };
-
-  const logout = async () => {
-    await fetch("/api/ops/session", { method: "DELETE" });
-    setLoggedIn(false);
-    setReady(false);
-    setResult(null);
-    setMeta(null);
-  };
+  }, [ready, section]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = async (format: "csv" | "xlsx") => {
     setError("");
@@ -378,51 +325,10 @@ export default function OpsAdminPage() {
   const labels: Record<string, string> = result?.columnLabels || {};
   const rows: Record<string, unknown>[] = result?.rows || [];
 
-  if (!authChecked) {
-    return (
-      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-gray-600">
-        운영 관리 확인 중…
-      </main>
-    );
-  }
-
-  if (!loggedIn) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-16">
-        <Link href="/" className="text-sm text-blue-700 underline">
-          ← 스윔잇 홈
-        </Link>
-        <h1 className="mt-4 text-xl font-bold">스윔잇 운영 관리 로그인</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          관리자 비밀번호가 필요합니다. 고객 명단·손익은 로그인 후에만 볼 수
-          있습니다.
-        </p>
-        <label className="mt-6 block text-sm">
-          비밀번호
-          <input
-            type="password"
-            className="mt-1 w-full rounded border px-3 py-2"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void login();
-            }}
-          />
-        </label>
-        {loginError ? (
-          <p className="mt-2 text-sm text-red-700">{loginError}</p>
-        ) : null}
-        <Button type="button" className="mt-4 w-full" onClick={() => void login()}>
-          로그인
-        </Button>
-      </main>
-    );
-  }
-
   if (!ready) {
     return (
       <main className="mx-auto max-w-lg px-4 py-16 text-sm text-gray-600">
-        운영 데이터 불러오는 중…
+        운영 관리 불러오는 중…
       </main>
     );
   }
@@ -436,7 +342,7 @@ export default function OpsAdminPage() {
           </Link>
           <h1 className="mt-2 text-xl font-bold">스윔잇 운영 관리</h1>
           <p className="text-xs text-gray-500">
-            시트 수식과 같은 규칙으로 명단·손익을 계산합니다 · {email}
+            로그인 없이 바로 사용 · 시트 수식과 같은 규칙으로 명단·손익을 계산합니다
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -447,9 +353,6 @@ export default function OpsAdminPage() {
             onClick={() => void loadSection(true)}
           >
             새로고침
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => void logout()}>
-            로그아웃
           </Button>
         </div>
       </div>

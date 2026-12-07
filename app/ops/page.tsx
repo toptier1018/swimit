@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { OpsCharts } from "@/components/ops/ops-charts";
 
 type Section =
   | "profit"
@@ -56,6 +57,7 @@ export default function OpsAdminPage() {
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [statusBusy, setStatusBusy] = useState(false);
+  const [showCharts, setShowCharts] = useState(true);
 
   const [center, setCenter] = useState("");
   const [month, setMonth] = useState(currentSeoulMonth);
@@ -629,6 +631,15 @@ export default function OpsAdminPage() {
             발송 검증(dry-run)
           </Button>
         ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant={showCharts ? "default" : "outline"}
+          onClick={() => setShowCharts((v) => !v)}
+          disabled={!rows.length}
+        >
+          {showCharts ? "그래프 숨기기" : "그래프로 보기"}
+        </Button>
         <span className="text-xs text-gray-500">
           {selected.size > 0
             ? `선택 ${selected.size}행`
@@ -735,6 +746,10 @@ export default function OpsAdminPage() {
             .map((x: any) => `${x.stroke} ${x.count}건`)
             .join(" · ")}
         </div>
+      ) : null}
+
+      {!loading && showCharts && rows.length ? (
+        <OpsCharts section={section} rows={rows} summary={result?.summary} />
       ) : null}
 
       {loading ? (

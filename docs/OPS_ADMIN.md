@@ -15,22 +15,14 @@
 
 ## 관리자 로그인
 
-- 허용 이메일: `toptier1018@gmail.com` (`OPS_ADMIN_EMAIL`로 변경 가능)
-- Supabase 이메일 OTP (`NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY`)
-- `/api/ops/query`, `/api/ops/download` 도 세션 쿠키 검증
+이메일 인증 없이 **비밀번호만** 사용합니다.
 
-### 로컬에서 로그인 오류가 날 때
+- 비밀번호 환경변수: `OPS_ADMIN_PASSWORD`
+  - 없으면 `SYNC_SHEETS_SECRET` → `SHEET_AUTOMATION_SECRET` 순으로 사용
+- 로그인 후 httpOnly 세션 쿠키(12시간)
+- `/api/ops/query`, `/api/ops/download` 도 세션 검증
 
-Next.js는 `.env.vercel.local`을 자동으로 읽지 않습니다.
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 를 `.env.local`에 넣은 뒤
-개발 서버를 **다시 시작**하세요.
-
-```bash
-npx tsx ./scripts/make-ops-env-local.mts
-pnpm run dev
-```
-
-배포 사이트(`https://swimit.vercel.app/ops`)는 Vercel 환경변수가 이미 연결되어 있습니다.
+로컬: `.env` / `.env.local`에 위 값 중 하나를 두고 개발 서버를 다시 시작하세요.
 
 ## 메뉴
 

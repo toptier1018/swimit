@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 
 type Section =
@@ -33,12 +32,10 @@ const SECTIONS: { id: Section; label: string }[] = [
 ];
 
 export default function OpsAdminPage() {
-  const [email, setEmail] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authedEmail, setAuthedEmail] = useState<string | null>(null);
-  const [allowedEmail, setAllowedEmail] = useState("toptier1018@gmail.com");
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const [section, setSection] = useState<Section>("profit");
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -176,64 +173,30 @@ export default function OpsAdminPage() {
     void loadSection(false);
   }, [authedEmail, section]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sendOtp = async () => {
+  const loginWithPassword = async () => {
     setAuthError("");
-    const confRes = await fetch("/api/ops/auth-config");
-    const conf = await confRes.json().catch(() => null);
-    if (!confRes.ok || !conf?.success) {
-      setAuthError(conf?.error || "인증 설정을 불러오지 못했습니다.");
-      return;
-    }
-    setAllowedEmail(conf.email || allowedEmail);
-    if (email.trim().toLowerCase() !== String(conf.email).toLowerCase()) {
-      setAuthError(`관리자 이메일은 ${conf.email} 만 가능합니다.`);
-      return;
-    }
-    const supabase = createClient(conf.url, conf.anonKey);
-    const { error: otpError } = await supabase.auth.signInWithOtp({
-      email: conf.email,
-      options: { shouldCreateUser: true },
-    });
-    if (otpError) {
-      setAuthError(otpError.message);
-      return;
-    }
-    setOtpSent(true);
-  };
-
-  const verifyOtp = async () => {
-    setAuthError("");
-    const confRes = await fetch("/api/ops/auth-config");
-    const conf = await confRes.json().catch(() => null);
-    if (!confRes.ok || !conf?.success) {
-      setAuthError(conf?.error || "인증 설정 오류");
-      return;
-    }
-    const supabase = createClient(conf.url, conf.anonKey);
-    const { data, error: vError } = await supabase.auth.verifyOtp({
-      email: conf.email,
-      token: otp.trim(),
-      type: "email",
-    });
-    if (vError || !data.session?.access_token) {
-      setAuthError(vError?.message || "인증 실패");
-      return;
-    }
-    const sessionRes = await fetch("/api/ops/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: data.session.access_token }),
-    });
-    const sessionData = await sessionRes.json().catch(() => null);
-    if (!sessionRes.ok || !sessionData?.success) {
-      setAuthError(sessionData?.error || "세션 생성 실패");
-      return;
-    }
-    setAuthedEmail(sessionData.email);
+    setLoggingIn(true);
     try {
-      await loadMeta(true);
-    } catch (e: any) {
-      setError(e?.message || "시트 연결 실패");
+      console.log("[운영관리UI] 비밀번호 로그인");
+      const sessionRes = await fetch("/api/ops/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const sessionData = await sessionRes.json().catch(() => null);
+      if (!sessionRes.ok || !sessionData?.success) {
+        setAuthError(sessionData?.error || "로그인 실패");
+        return;
+      }
+      setAuthedEmail(sessionData.email);
+      setPassword("");
+      try {
+        await loadMeta(true);
+      } catch (e: any) {
+        setError(e?.message || "시트 연결 실패");
+      }
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -307,36 +270,27 @@ export default function OpsAdminPage() {
         </Link>
         <h1 className="mt-4 text-xl font-bold">스윔잇 운영 관리</h1>
         <p className="mt-2 text-sm text-gray-600">
-          고객·손익 데이터가 있어 {allowedEmail} 로그인 후에만 볼 수 있습니다.
+          관리자 비밀번호만 입력하면 됩니다. 이메일 인증은 없습니다.
         </p>
         <div className="mt-6 space-y-3">
           <input
+            type="password"
             className="w-full rounded-lg border px-3 py-2 text-sm"
-            placeholder="관리자 이메일"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            placeholder="관리자 비밀번호"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void loginWithPassword();
+            }}
           />
-          {!otpSent ? (
-            <Button type="button" className="w-full" onClick={() => void sendOtp()}>
-              로그인 코드 받기
-            </Button>
-          ) : (
-            <>
-              <input
-                className="w-full rounded-lg border px-3 py-2 text-sm"
-                placeholder="이메일 인증 코드"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-              />
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => void verifyOtp()}
-              >
-                로그인
-              </Button>
-            </>
-          )}
+          <Button
+            type="button"
+            className="w-full"
+            disabled={loggingIn || !password}
+            onClick={() => void loginWithPassword()}
+          >
+            {loggingIn ? "로그인 중…" : "로그인"}
+          </Button>
           {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
         </div>
       </main>

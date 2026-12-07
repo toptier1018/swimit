@@ -11,8 +11,7 @@ export async function GET() {
   }
   return NextResponse.json({
     success: true,
-    url: conf.url,
-    anonKey: conf.anonKey,
+    mode: conf.mode,
     email: conf.email,
   });
 }

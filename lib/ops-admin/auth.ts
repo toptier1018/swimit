@@ -1,62 +1,101 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { OPS_ADMIN_COOKIE, OPS_ADMIN_EMAIL } from "@/lib/ops-admin/constants";
 
-function getAuthEnv() {
-  const url =
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_THREE_WEEK_SUPABASE_URL ||
-    process.env.THREE_WEEK_SUPABASE_URL ||
-    "";
-  const anon =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_THREE_WEEK_SUPABASE_ANON_KEY ||
-    process.env.THREE_WEEK_SUPABASE_ANON_KEY ||
-    "";
-  const service =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.THREE_WEEK_SUPABASE_SERVICE_ROLE_KEY ||
-    "";
-  return { url, anon, service };
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12시간
+
+/** 관리자 비밀번호 — 이메일 OTP 없이 사용 */
+export function getOpsAdminPassword(): string {
+  return (
+    process.env.OPS_ADMIN_PASSWORD?.trim() ||
+    process.env.SYNC_SHEETS_SECRET?.trim() ||
+    process.env.SHEET_AUTOMATION_SECRET?.trim() ||
+    ""
+  );
+}
+
+function getSigningSecret() {
+  return (
+    process.env.OPS_ADMIN_SESSION_SECRET?.trim() ||
+    getOpsAdminPassword() ||
+    "swimit-ops-dev-only"
+  );
+}
+
+function signPayload(payload: string) {
+  return createHmac("sha256", getSigningSecret())
+    .update(payload)
+    .digest("base64url");
+}
+
+export function createOpsAdminSessionToken(email = OPS_ADMIN_EMAIL) {
+  const exp = Date.now() + SESSION_TTL_MS;
+  const payload = `${email.toLowerCase()}|${exp}`;
+  return `${payload}.${signPayload(payload)}`;
+}
+
+export function verifyOpsAdminSessionToken(token: string):
+  | { ok: true; email: string }
+  | { ok: false; error: string } {
+  const raw = String(token || "").trim();
+  const parts = raw.split(".");
+  if (parts.length !== 2) {
+    return { ok: false, error: "세션이 올바르지 않습니다." };
+  }
+  const [payload, sig] = parts;
+  const expected = signPayload(payload);
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return { ok: false, error: "세션 서명이 올바르지 않습니다." };
+    }
+  } catch {
+    return { ok: false, error: "세션 검증 실패" };
+  }
+  const [email, expStr] = payload.split("|");
+  const exp = Number(expStr);
+  if (!email || !Number.isFinite(exp) || Date.now() > exp) {
+    return { ok: false, error: "세션이 만료되었습니다. 다시 로그인해 주세요." };
+  }
+  if (email.toLowerCase() !== OPS_ADMIN_EMAIL.toLowerCase()) {
+    return { ok: false, error: "관리자 권한이 없습니다." };
+  }
+  return { ok: true, email };
+}
+
+export function verifyOpsAdminPassword(password: string): boolean {
+  const expected = getOpsAdminPassword();
+  if (!expected) {
+    console.error("[운영관리] OPS_ADMIN_PASSWORD(또는 SYNC_SHEETS_SECRET) 미설정");
+    return false;
+  }
+  const a = Buffer.from(String(password || ""));
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  try {
+    return timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
 }
 
 export function getOpsBrowserAuthConfig() {
-  const { url, anon } = getAuthEnv();
-  if (!url || !anon) {
-    console.error("[운영관리] Supabase URL/Anon Key 없음 — .env.local 확인 필요");
+  const configured = Boolean(getOpsAdminPassword());
+  if (!configured) {
     return {
       ok: false as const,
       error:
-        "관리자 로그인용 Supabase URL/Anon Key가 없습니다. 배포 사이트(https://swimit.vercel.app/ops)를 쓰거나, 로컬에서는 .env.local에 NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY를 넣은 뒤 개발 서버를 다시 시작해 주세요.",
+        "관리자 비밀번호가 설정되지 않았습니다. Vercel/로컬에 OPS_ADMIN_PASSWORD 를 넣어 주세요.",
     };
   }
-  return { ok: true as const, url, anonKey: anon, email: OPS_ADMIN_EMAIL };
-}
-
-async function verifyAccessToken(accessToken: string) {
-  const { url, anon, service } = getAuthEnv();
-  const key = service || anon;
-  if (!url || !key) return { ok: false as const, error: "인증 서버 설정 오류" };
-  const client = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await client.auth.getUser(accessToken);
-  if (error || !data.user?.email) {
-    return { ok: false as const, error: "인증 정보가 유효하지 않습니다." };
-  }
-  const email = data.user.email.trim().toLowerCase();
-  if (email !== OPS_ADMIN_EMAIL.toLowerCase()) {
-    console.warn("[운영관리] 허용되지 않은 이메일:", email);
-    return { ok: false as const, error: "관리자 권한이 없습니다." };
-  }
-  return { ok: true as const, email };
+  return {
+    ok: true as const,
+    mode: "password" as const,
+    email: OPS_ADMIN_EMAIL,
+  };
 }
 
 export async function requireOpsAdmin(request?: NextRequest): Promise<
@@ -76,7 +115,7 @@ export async function requireOpsAdmin(request?: NextRequest): Promise<
   if (!token) {
     return { ok: false, error: "로그인이 필요합니다.", status: 401 };
   }
-  const verified = await verifyAccessToken(token);
+  const verified = verifyOpsAdminSessionToken(token);
   if (!verified.ok) {
     return { ok: false, error: verified.error, status: 403 };
   }

@@ -8,11 +8,15 @@ function getAuthEnv() {
   const url =
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
     process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_THREE_WEEK_SUPABASE_URL ||
     process.env.THREE_WEEK_SUPABASE_URL ||
     "";
   const anon =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_THREE_WEEK_SUPABASE_ANON_KEY ||
     process.env.THREE_WEEK_SUPABASE_ANON_KEY ||
     "";
   const service =
@@ -26,9 +30,11 @@ function getAuthEnv() {
 export function getOpsBrowserAuthConfig() {
   const { url, anon } = getAuthEnv();
   if (!url || !anon) {
+    console.error("[운영관리] Supabase URL/Anon Key 없음 — .env.local 확인 필요");
     return {
       ok: false as const,
-      error: "관리자 로그인용 Supabase URL/Anon Key가 없습니다.",
+      error:
+        "관리자 로그인용 Supabase URL/Anon Key가 없습니다. 배포 사이트(https://swimit.vercel.app/ops)를 쓰거나, 로컬에서는 .env.local에 NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY를 넣은 뒤 개발 서버를 다시 시작해 주세요.",
     };
   }
   return { ok: true as const, url, anonKey: anon, email: OPS_ADMIN_EMAIL };

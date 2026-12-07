@@ -19,6 +19,19 @@
 - Supabase 이메일 OTP (`NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY`)
 - `/api/ops/query`, `/api/ops/download` 도 세션 쿠키 검증
 
+### 로컬에서 로그인 오류가 날 때
+
+Next.js는 `.env.vercel.local`을 자동으로 읽지 않습니다.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 를 `.env.local`에 넣은 뒤
+개발 서버를 **다시 시작**하세요.
+
+```bash
+npx tsx ./scripts/make-ops-env-local.mts
+pnpm run dev
+```
+
+배포 사이트(`https://swimit.vercel.app/ops`)는 Vercel 환경변수가 이미 연결되어 있습니다.
+
 ## 메뉴
 
 1. 손익관리 — `특강·진단 손익관리` (시트 계산값 그대로, 센터 합계와 프로그램 행 중복 합산 안 함)

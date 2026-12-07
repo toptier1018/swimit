@@ -1,39 +1,45 @@
 import "server-only";
 import { OPS_SHEETS } from "@/lib/ops-admin/constants";
+import { formatReadableDate, normalizeMonthKey } from "@/lib/ops-admin/dates";
+import { buildAdvanceRoster } from "@/lib/ops-admin/engine/advance";
+import { buildCoachRoster } from "@/lib/ops-admin/engine/coach";
 import {
-  formatReadableDate,
-  normalizeMonthKey,
-  normalizeOpsDate,
-} from "@/lib/ops-admin/dates";
-import { cell, findHeaderIndex, getOpsCenterSheetMaps } from "@/lib/ops-admin/mapping";
+  buildProfitReport,
+  parseProfitSheetInputs,
+} from "@/lib/ops-admin/engine/profit";
+import {
+  buildConfirmAlimtalkTargets,
+  buildConfirmedRoster,
+  buildWaitlistAlimtalkTargets,
+  countByClass,
+} from "@/lib/ops-admin/engine/roster";
+import { getOpsCenterSheetMaps } from "@/lib/ops-admin/mapping";
 import {
   clearOpsSheetCache,
   readOpsSheetValues,
 } from "@/lib/ops-admin/sheets-client";
+import { loadApplicantUniverse } from "@/lib/ops-admin/source-data";
 
 export type OpsFilters = {
   center?: string;
   dateFrom?: string;
   dateTo?: string;
+  date?: string;
   month?: string;
-  program?: string; // 특강 | 진단 | 스타트·턴 | all
+  program?: string;
   stroke?: string;
   session?: string;
+  className?: string;
   reservationStatus?: string;
   paymentStatus?: string;
+  lastNotify?: string;
   q?: string;
   coach?: string;
   alimtalkSheet?: string;
+  alimtalkKind?: "confirm" | "waitlist" | "sent" | "failed";
   includeCenterTotal?: boolean;
   force?: boolean;
 };
-
-function parseMoney(raw: string): number | null {
-  const s = String(raw || "").replace(/[,\s원]/g, "");
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
-}
 
 function matchesCenter(value: string, center?: string) {
   if (!center) return true;
@@ -54,108 +60,124 @@ function textSearch(haystack: string, q?: string) {
   return haystack.replace(/\s/g, "").toLowerCase().includes(needle);
 }
 
-export async function queryProfit(filters: OpsFilters) {
-  const { values, fetchedAt, cached } = await readOpsSheetValues({
-    sheetName: OPS_SHEETS.profit,
-    force: filters.force,
-  });
-  if (!values.length) {
-    throw new Error("특강·진단 손익관리 시트가 비어 있습니다.");
-  }
-  const header = values[0];
-  const idx = {
-    date: findHeaderIndex(header, ["날짜"]),
-    month: findHeaderIndex(header, ["월"]),
-    center: findHeaderIndex(header, ["센터 · 확정 명단", "센터"]),
-    program: findHeaderIndex(header, ["프로그램"]),
-    paid: findHeaderIndex(header, ["실구매인원", "현재수강인원"]),
-    sales: findHeaderIndex(header, ["매출"]),
-    totalCost: findHeaderIndex(header, ["총비용"]),
-    profit: findHeaderIndex(header, ["순이익"]),
-    bep: findHeaderIndex(header, ["손익분기점"]),
-    status: findHeaderIndex(header, ["손익상태"]),
-    current: findHeaderIndex(header, ["현재수강인원"]),
-  };
-  if (idx.date < 0 || idx.center < 0 || idx.program < 0) {
-    throw new Error(
-      "손익관리 시트 헤더(날짜/센터/프로그램)를 찾지 못했습니다. 시트 구조를 확인해 주세요.",
-    );
-  }
+function money(n: number | null | undefined) {
+  if (n == null || !Number.isFinite(n)) return "";
+  return `${Math.round(n).toLocaleString("ko-KR")}원`;
+}
 
-  const rows = [];
-  for (let r = 1; r < values.length; r++) {
-    const row = values[r];
-    const program = cell(row, idx.program);
-    const isCenterTotal =
-      program === "센터 합계" || cell(row, idx.center).endsWith("합계");
-    // 기본: 프로그램 행만. includeCenterTotal / program=센터합계 → 합계 행만
-    if (filters.includeCenterTotal || filters.program === "센터합계") {
-      if (!isCenterTotal) continue;
-    } else if (isCenterTotal) {
-      continue;
+function pct(n: number | null | undefined) {
+  if (n == null || !Number.isFinite(n)) return "";
+  return `${(n * 100).toFixed(1)}%`;
+}
+
+/** 손익 — 시트 입력칸 + 엔진 재계산 (계산값 읽기만 하지 않음) */
+export async function queryProfit(filters: OpsFilters) {
+  const [{ applications, fetchedAt, cached }, profitSheet] = await Promise.all([
+    loadApplicantUniverse(filters.force),
+    readOpsSheetValues({
+      sheetName: OPS_SHEETS.profit,
+      force: filters.force,
+    }),
+  ]);
+
+  const inputs = parseProfitSheetInputs(profitSheet.values);
+  const wantCenterTotal =
+    filters.includeCenterTotal || filters.program === "센터합계";
+
+  let computed = buildProfitReport({
+    inputs,
+    applications,
+    includeCenterTotal: true,
+  });
+
+  computed = computed.filter((row) => {
+    if (wantCenterTotal) {
+      if (row.rowType !== "center_total") return false;
+    } else if (row.rowType === "center_total") {
+      return false;
     }
     if (
       filters.program &&
       filters.program !== "all" &&
       filters.program !== "센터합계" &&
-      program !== filters.program
+      row.program !== filters.program
     ) {
-      continue;
+      return false;
     }
+    if (!matchesCenter(row.center, filters.center)) return false;
+    if (filters.month && row.month !== filters.month) return false;
+    if (!inDateRange(row.date, filters.dateFrom, filters.dateTo)) return false;
+    return true;
+  });
 
-    const date = normalizeOpsDate(cell(row, idx.date));
-    const month = normalizeMonthKey(cell(row, idx.month) || date);
-    const center = cell(row, idx.center);
-    if (!matchesCenter(center, filters.center)) continue;
-    if (filters.month && month !== filters.month) continue;
-    if (!inDateRange(date, filters.dateFrom, filters.dateTo)) continue;
+  const rows = computed.map((r) => ({
+    rowType: r.rowType,
+    date: r.date,
+    dateLabel: formatReadableDate(r.date),
+    month: r.month,
+    center: r.center,
+    program: r.program,
+    headcount: r.headcount,
+    freeInvites: r.freeInvites,
+    paidCount: r.paidCount,
+    price: r.price,
+    sales: money(r.sales),
+    salesNum: r.sales,
+    laborCost: money(r.laborCost),
+    rentTotal: money(r.rentTotal),
+    otherCost: money(r.otherCost),
+    totalCost: money(r.totalCost),
+    totalCostNum: r.totalCost,
+    netProfit: r.netProfit == null ? r.status : money(r.netProfit),
+    netProfitNum: r.netProfit,
+    marginRate: pct(r.marginRate),
+    fillRate: pct(r.fillRate),
+    breakEven: r.breakEven == null ? "" : String(r.breakEven),
+    breakEvenBasis: r.breakEvenBasis,
+    status: r.status,
+    maxCapacity: r.maxCapacity,
+    rentRule: r.rentRule,
+  }));
 
-    rows.push({
-      rowType: isCenterTotal ? "center_total" : "program",
-      date,
-      dateLabel: formatReadableDate(date),
-      month,
-      center,
-      program,
-      paidCount: cell(row, idx.paid),
-      currentCount: cell(row, idx.current),
-      sales: cell(row, idx.sales),
-      salesNum: parseMoney(cell(row, idx.sales)),
-      totalCost: cell(row, idx.totalCost),
-      totalCostNum: parseMoney(cell(row, idx.totalCost)),
-      netProfit: cell(row, idx.profit),
-      netProfitNum: parseMoney(cell(row, idx.profit)),
-      breakEven: cell(row, idx.bep),
-      status: cell(row, idx.status),
-      raw: Object.fromEntries(header.map((h, i) => [h || `col_${i}`, cell(row, i)])),
-    });
-  }
-
-  // 프로그램 행과 센터 합계 행을 절대 같이 합산하지 않음
   const summary = {
     rowCount: rows.length,
     salesSum: rows.reduce((a, r) => a + (r.salesNum || 0), 0),
     costSum: rows.reduce((a, r) => a + (r.totalCostNum || 0), 0),
-    profitSum: rows.reduce((a, r) => a + (r.netProfitNum || 0), 0),
-    basis:
-      filters.includeCenterTotal || filters.program === "센터합계"
-        ? "센터 합계 행만 (프로그램 행 제외)"
-        : "프로그램 행만 (센터 합계 행 제외)",
+    profitSum: rows.reduce(
+      (a, r) => a + (typeof r.netProfitNum === "number" ? r.netProfitNum : 0),
+      0,
+    ),
+    paidHeadcountSum: rows.reduce((a, r) => a + (Number(r.paidCount) || 0), 0),
+    paidHeadcountBasis: "수강 건수(프로그램 행 기준, 고유 고객 수 아님)",
+    basis: wantCenterTotal
+      ? "센터 합계 행만 (프로그램 행 제외)"
+      : "프로그램 행만 (센터 합계 행 제외)",
+    engine: "lib/ops-admin/engine/profit",
   };
+
+  console.log("[운영엔진] 손익 조회:", {
+    rows: rows.length,
+    salesSum: summary.salesSum,
+  });
 
   return {
     section: "profit" as const,
-    header,
     columns: [
       "dateLabel",
       "month",
       "center",
       "program",
+      "headcount",
+      "freeInvites",
       "paidCount",
       "sales",
+      "laborCost",
+      "rentTotal",
       "totalCost",
       "netProfit",
+      "fillRate",
       "breakEven",
+      "breakEvenBasis",
       "status",
     ],
     columnLabels: {
@@ -163,166 +185,146 @@ export async function queryProfit(filters: OpsFilters) {
       month: "월",
       center: "센터",
       program: "프로그램",
+      headcount: "현재수강인원",
+      freeInvites: "무료초대",
       paidCount: "실구매인원",
       sales: "매출",
+      laborCost: "인건비",
+      rentTotal: "대관총비용",
       totalCost: "총비용",
       netProfit: "순이익",
+      fillRate: "모집률",
       breakEven: "손익분기점",
+      breakEvenBasis: "분기점 기준",
       status: "손익상태",
     },
     rows,
     summary,
     fetchedAt,
-    cached,
+    cached: cached && profitSheet.cached,
+    note: "시트 계산값을 그대로 읽지 않고, 입력칸(시급·대관·무료초대 등)과 확정·입금 명단으로 다시 계산합니다.",
   };
 }
 
+/** 기간별 매출 — 프로그램 행만, 무료초대 제외 매출 */
+export async function querySales(filters: OpsFilters) {
+  const base = await queryProfit({
+    ...filters,
+    includeCenterTotal: false,
+    program:
+      filters.program === "센터합계" ? "all" : filters.program || "all",
+  });
+  const rows = (base.rows as any[]).filter((r) => r.rowType === "program");
+  const byProgram = new Map<string, { sales: number; paid: number }>();
+  for (const r of rows) {
+    const key = r.program || "기타";
+    const cur = byProgram.get(key) || { sales: 0, paid: 0 };
+    cur.sales += Number(r.salesNum) || 0;
+    cur.paid += Number(r.paidCount) || 0;
+    byProgram.set(key, cur);
+  }
+  const special = byProgram.get("특강") || { sales: 0, paid: 0 };
+  const diagnosis = byProgram.get("진단") || { sales: 0, paid: 0 };
+  const totalSales = rows.reduce((a, r) => a + (Number(r.salesNum) || 0), 0);
+  const totalPaid = rows.reduce((a, r) => a + (Number(r.paidCount) || 0), 0);
+
+  return {
+    section: "sales" as const,
+    columns: base.columns,
+    columnLabels: base.columnLabels,
+    rows,
+    summary: {
+      rowCount: rows.length,
+      specialSales: special.sales,
+      diagnosisSales: diagnosis.sales,
+      totalSales,
+      paidEnrollmentCount: totalPaid,
+      paidEnrollmentBasis: "실제 구매 수강 건수(고유 고객 수 아님)",
+      byProgram: [...byProgram.entries()].map(([program, v]) => ({
+        program,
+        sales: v.sales,
+        paidCount: v.paid,
+      })),
+    },
+    fetchedAt: base.fetchedAt,
+    cached: base.cached,
+    note: "무료초대는 실구매·매출에서 제외됩니다. 센터 합계 행은 포함하지 않습니다.",
+  };
+}
+
+/** 수강자 운영 — 신청번호 연결 유니버스 */
 export async function queryStudents(filters: OpsFilters) {
-  const [rawRes, opsRes] = await Promise.all([
-    readOpsSheetValues({
-      sheetName: OPS_SHEETS.applicants,
-      force: filters.force,
-    }),
-    readOpsSheetValues({ sheetName: OPS_SHEETS.ops, force: filters.force }),
-  ]);
-  if (!rawRes.values.length || !opsRes.values.length) {
-    throw new Error("수강자/운영 시트를 읽지 못했습니다.");
-  }
-
-  const rawHeader = rawRes.values[0];
-  const opsHeader = opsRes.values[0];
-  const rawIdx = {
-    order: findHeaderIndex(rawHeader, ["신청번호"]),
-    name: findHeaderIndex(rawHeader, ["이름"]),
-    phone: findHeaderIndex(rawHeader, ["전화번호"]),
-    email: findHeaderIndex(rawHeader, ["이메일"]),
-    className: findHeaderIndex(rawHeader, ["클래스"]),
-    session: findHeaderIndex(rawHeader, ["회차"]),
-    date: findHeaderIndex(rawHeader, ["날짜"]),
-    center: findHeaderIndex(rawHeader, ["특강지역"]),
-    reserve: findHeaderIndex(rawHeader, ["예약상태"]),
-  };
-  const opsIdx = {
-    order: findHeaderIndex(opsHeader, ["신청번호"]),
-    name: findHeaderIndex(opsHeader, ["이름"]),
-    phone: findHeaderIndex(opsHeader, ["전화번호"]),
-    email: findHeaderIndex(opsHeader, ["이메일"]),
-    className: findHeaderIndex(opsHeader, ["실제 클래스", "클래스"]),
-    session: findHeaderIndex(opsHeader, ["회차"]),
-    date: findHeaderIndex(opsHeader, ["날짜"]),
-    center: findHeaderIndex(opsHeader, ["특강지역"]),
-    reserve: findHeaderIndex(opsHeader, ["예약상태"]),
-    confirmed: findHeaderIndex(opsHeader, ["확정예약상태"]),
-    payment: findHeaderIndex(opsHeader, ["입금상태"]),
-    lastNotify: findHeaderIndex(opsHeader, ["마지막알림"]),
-  };
-  if (rawIdx.order < 0 || opsIdx.order < 0) {
-    throw new Error("신청번호 열을 찾지 못했습니다.");
-  }
-
-  const opsByOrder = new Map<string, string[]>();
-  for (let r = 1; r < opsRes.values.length; r++) {
-    const row = opsRes.values[r];
-    const order = cell(row, opsIdx.order);
-    if (order) opsByOrder.set(order, row);
-  }
-
-  const rawByOrder = new Map<string, string[]>();
-  for (let r = 1; r < rawRes.values.length; r++) {
-    const row = rawRes.values[r];
-    const order = cell(row, rawIdx.order);
-    if (order) rawByOrder.set(order, row);
-  }
-
-  const seenOrders = new Set<string>();
-  const rows: Record<string, string>[] = [];
-
-  const pushMerged = (order: string, rawRow?: string[], opsRow?: string[]) => {
-    if (!order || seenOrders.has(order)) return;
-    seenOrders.add(order);
-    const name =
-      cell(opsRow || [], opsIdx.name) || cell(rawRow || [], rawIdx.name);
-    const phone =
-      cell(opsRow || [], opsIdx.phone) || cell(rawRow || [], rawIdx.phone);
-    const email =
-      cell(opsRow || [], opsIdx.email) || cell(rawRow || [], rawIdx.email);
-    const className =
-      cell(opsRow || [], opsIdx.className) ||
-      cell(rawRow || [], rawIdx.className);
-    const session =
-      cell(opsRow || [], opsIdx.session) || cell(rawRow || [], rawIdx.session);
-    const date = normalizeOpsDate(
-      cell(opsRow || [], opsIdx.date) || cell(rawRow || [], rawIdx.date),
-    );
-    const center =
-      cell(opsRow || [], opsIdx.center) || cell(rawRow || [], rawIdx.center);
-    const reserve =
-      cell(opsRow || [], opsIdx.reserve) || cell(rawRow || [], rawIdx.reserve);
-    const confirmed = cell(opsRow || [], opsIdx.confirmed);
-    const payment = cell(opsRow || [], opsIdx.payment);
-    const lastNotify = cell(opsRow || [], opsIdx.lastNotify);
-
-    const program = /진단/.test(className)
-      ? "진단"
-      : /스타트|턴/.test(className)
-        ? "스타트·턴"
-        : "특강";
-    const stroke = className.replace(/\s*[AB]\s*\([^)]*\)\s*/g, "").trim();
-
-    if (!matchesCenter(center, filters.center)) return;
-    if (!inDateRange(date, filters.dateFrom, filters.dateTo)) return;
-    if (filters.month && normalizeMonthKey(date) !== filters.month) return;
-    if (
-      filters.program &&
-      filters.program !== "all" &&
-      program !== filters.program
-    ) {
-      return;
-    }
-    if (filters.stroke && !className.includes(filters.stroke)) return;
-    if (filters.session && session !== filters.session) return;
-    if (
-      filters.reservationStatus &&
-      confirmed !== filters.reservationStatus &&
-      reserve !== filters.reservationStatus
-    ) {
-      return;
-    }
-    if (filters.paymentStatus && payment !== filters.paymentStatus) return;
-    if (!textSearch(`${name}${phone}${order}${className}`, filters.q)) return;
-
-    rows.push({
-      orderNumber: order,
-      name,
-      phone,
-      email,
-      center,
-      date,
-      dateLabel: formatReadableDate(date),
-      session,
-      className,
-      program,
-      stroke,
-      reservationStatus: confirmed || reserve,
-      paymentStatus: payment,
-      lastNotify,
-      source: opsRow ? (rawRow ? "운영+신청" : "운영") : "신청",
-    });
-  };
-
-  for (const [order, opsRow] of opsByOrder) {
-    pushMerged(order, rawByOrder.get(order), opsRow);
-  }
-  for (const [order, rawRow] of rawByOrder) {
-    if (!opsByOrder.has(order)) pushMerged(order, rawRow, undefined);
-  }
-
-  rows.sort((a, b) =>
-    `${a.date}${a.center}${a.session}${a.name}`.localeCompare(
-      `${b.date}${b.center}${b.session}${b.name}`,
-      "ko",
-    ),
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(
+    filters.force,
   );
+
+  const rows = applications
+    .filter((a) => {
+      if (!matchesCenter(a.center, filters.center)) return false;
+      if (!inDateRange(a.date, filters.dateFrom, filters.dateTo)) return false;
+      if (filters.date && a.date !== filters.date) return false;
+      if (filters.month && normalizeMonthKey(a.date) !== filters.month) {
+        return false;
+      }
+      if (
+        filters.program &&
+        filters.program !== "all" &&
+        a.program !== filters.program
+      ) {
+        return false;
+      }
+      const cls = a.classActual || a.classRaw;
+      if (filters.stroke && !cls.includes(filters.stroke)) return false;
+      if (filters.session && a.session !== filters.session) return false;
+      if (filters.className && !cls.includes(filters.className)) return false;
+      if (filters.reservationStatus) {
+        const ok =
+          a.confirmedStatus === filters.reservationStatus ||
+          a.reservationStatus === filters.reservationStatus;
+        if (!ok) return false;
+      }
+      if (
+        filters.paymentStatus &&
+        a.paymentStatus !== filters.paymentStatus
+      ) {
+        return false;
+      }
+      if (filters.lastNotify && a.lastNotify !== filters.lastNotify) {
+        return false;
+      }
+      if (
+        !textSearch(
+          `${a.name}${a.phone}${a.orderNumber}${cls}${a.center}`,
+          filters.q,
+        )
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .map((a) => ({
+      orderNumber: a.orderNumber,
+      name: a.name,
+      phone: a.phone,
+      center: a.center,
+      date: a.date,
+      dateLabel: formatReadableDate(a.date),
+      session: a.session,
+      lane: a.lane,
+      className: a.classActual || a.classRaw,
+      program: a.program,
+      reservationStatus: a.reservationStatus,
+      confirmedStatus: a.confirmedStatus,
+      paymentStatus: a.paymentStatus,
+      lastNotify: a.lastNotify,
+      source: a.source,
+    }))
+    .sort((a, b) =>
+      `${a.date}${a.center}${a.session}${a.name}`.localeCompare(
+        `${b.date}${b.center}${b.session}${b.name}`,
+        "ko",
+      ),
+    );
 
   return {
     section: "students" as const,
@@ -333,10 +335,13 @@ export async function queryStudents(filters: OpsFilters) {
       "center",
       "dateLabel",
       "session",
+      "lane",
       "className",
       "program",
       "reservationStatus",
+      "confirmedStatus",
       "paymentStatus",
+      "lastNotify",
       "source",
     ],
     columnLabels: {
@@ -346,78 +351,133 @@ export async function queryStudents(filters: OpsFilters) {
       center: "센터",
       dateLabel: "수업일",
       session: "타임",
+      lane: "레인",
       className: "클래스",
       program: "프로그램",
-      reservationStatus: "예약상태",
+      reservationStatus: "예약상태(신청)",
+      confirmedStatus: "확정예약상태",
       paymentStatus: "입금상태",
+      lastNotify: "마지막알림(발송)",
       source: "출처",
     },
     rows,
-    summary: { rowCount: rows.length },
-    fetchedAt: opsRes.fetchedAt,
-    cached: rawRes.cached && opsRes.cached,
+    summary: {
+      rowCount: rows.length,
+      editableFields: [
+        "확정예약상태",
+        "입금상태",
+        "마지막알림",
+        "변경클래스",
+        "환불유형",
+        "환불금액",
+      ],
+      allowedConfirmed: ["예약확정", "예약대기", "취소", "이월"],
+      allowedPayment: ["입금완료", "미입금", "환불완료"],
+    },
+    fetchedAt,
+    cached,
+    note: "확정예약상태와 마지막알림의 '예약확정'은 다릅니다. 수식 열은 수정하지 않습니다.",
+  };
+}
+
+/** 센터별 확정 수강자 — 엔진 조건 */
+export async function queryConfirmed(filters: OpsFilters) {
+  if (!filters.center) {
+    return {
+      section: "confirmed" as const,
+      columns: [] as string[],
+      columnLabels: {} as Record<string, string>,
+      rows: [] as Record<string, string>[],
+      summary: { rowCount: 0 },
+      fetchedAt: new Date().toISOString(),
+      cached: false,
+      errorHint: "센터를 선택한 뒤 조회해 주세요.",
+    };
+  }
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(
+    filters.force,
+  );
+  const date = filters.date || filters.dateFrom;
+  let rows = buildConfirmedRoster({
+    applications,
+    center: filters.center,
+    date,
+  });
+  if (filters.dateTo && !filters.date) {
+    rows = rows.filter((r) => inDateRange(r.date, filters.dateFrom, filters.dateTo));
+  }
+  if (filters.session) {
+    rows = rows.filter((r) => r.session === filters.session);
+  }
+  if (filters.stroke) {
+    rows = rows.filter((r) => r.className.includes(filters.stroke!));
+  }
+  if (filters.q) {
+    rows = rows.filter((r) =>
+      textSearch(`${r.name}${r.phone}${r.className}${r.orderNumber}`, filters.q),
+    );
+  }
+
+  return {
+    section: "confirmed" as const,
+    columns: [
+      "phone",
+      "name",
+      "dateLabel",
+      "center",
+      "className",
+      "session",
+      "orderNumber",
+      "source",
+    ],
+    columnLabels: {
+      phone: "전화번호",
+      name: "고객명",
+      dateLabel: "특강일",
+      center: "장소",
+      className: "클래스명",
+      session: "타임",
+      orderNumber: "신청번호",
+      source: "출처",
+    },
+    rows,
+    summary: {
+      rowCount: rows.length,
+      byClass: countByClass(rows),
+      note: "조건: 확정예약상태=예약확정 AND 입금상태=입금완료 (+VIP). 취소·미입금 제외.",
+    },
+    fetchedAt,
+    cached,
   };
 }
 
 export async function queryAdvance(filters: OpsFilters) {
-  const { values, fetchedAt, cached } = await readOpsSheetValues({
-    sheetName: OPS_SHEETS.advance,
-    force: filters.force,
-  });
-  if (!values.length) throw new Error("월별 사전예약 문자명단이 비어 있습니다.");
-  const header = values[0];
-  // 왼쪽 명단 블록만 사용 (오른쪽은 집계 패널)
-  const idx = {
-    phone: 0,
-    name: 1,
-    kind: 2,
-    center: 3,
-    stroke: 4,
-    month: 6,
-  };
-  const targetMonthFromCell = cell(values[1] || [], idx.month); // G2 제어값
-  const targetMonth =
+  const month =
     filters.month ||
-    ( /^\d{4}-\d{2}$/.test(targetMonthFromCell) ? targetMonthFromCell : "");
+    (() => {
+      const now = new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }),
+      );
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    })();
 
-  const rows = [];
-  const countByCenter = new Map<string, number>();
-  const countByStroke = new Map<string, number>();
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(
+    filters.force,
+  );
+  const built = buildAdvanceRoster({
+    applications,
+    month,
+    center: filters.center,
+  });
 
-  for (let r = 1; r < values.length; r++) {
-    const row = values[r];
-    const phone = cell(row, idx.phone);
-    const name = cell(row, idx.name);
-    const kind = cell(row, idx.kind);
-    const center = cell(row, idx.center);
-    const stroke = cell(row, idx.stroke);
-    if (!phone && !name) continue;
-    if (/취소/.test(kind) || /취소/.test(name)) continue;
-    if (!phone || !/^01\d{8,9}$/.test(phone.replace(/\D/g, ""))) continue;
-
-    // 시트는 G2 월 기준으로 이미 필터된 명단 — 추가 월 필터는 신청구분 매칭
-    if (targetMonth) {
-      const mm = targetMonth.slice(5, 7).replace(/^0/, "");
-      if (kind && !kind.includes(`${mm}월`) && !kind.includes(targetMonth)) {
-        // G2가 바뀌면 명단이 바뀌므로, kind가 비어있지 않은데 월이 다르면 스킵
-        // 다만 현재 시트는 대부분 동일 월 라벨이므로 관대하게: kind에 '사전'만 있으면 통과
-        if (!/사전/.test(kind)) continue;
-      }
-    }
-    if (!matchesCenter(center, filters.center)) continue;
-    if (filters.stroke && !stroke.includes(filters.stroke)) continue;
-    if (!textSearch(`${name}${phone}${center}${stroke}`, filters.q)) continue;
-
-    rows.push({
-      phone,
-      name,
-      applyLabel: kind,
-      month: targetMonth || normalizeMonthKey(kind),
-      center,
-      stroke,
-    });
-    countByCenter.set(center, (countByCenter.get(center) || 0) + 1);
-    countByStroke.set(stroke || "(없음)", (countByStroke.get(stroke || "(없음)") || 0) + 1);
+  let rows = built.rows;
+  if (filters.stroke) {
+    rows = rows.filter((r) => (r.stroke || "").includes(filters.stroke!));
+  }
+  if (filters.q) {
+    rows = rows.filter((r) =>
+      textSearch(`${r.name}${r.phone}${r.center}${r.stroke}`, filters.q),
+    );
   }
 
   return {
@@ -426,78 +486,59 @@ export async function queryAdvance(filters: OpsFilters) {
     columnLabels: {
       phone: "전화번호",
       name: "이름",
-      applyLabel: "사전신청 월",
+      applyLabel: "신청구분",
       month: "대상월",
       center: "센터",
-      stroke: "영법",
+      stroke: "희망 영법",
     },
     rows,
     summary: {
+      ...built.summary,
       rowCount: rows.length,
-      targetMonth: targetMonth || "(시트 G2 기준)",
-      byCenter: [...countByCenter.entries()].map(([k, v]) => ({
-        center: k,
-        count: v,
-      })),
-      byStroke: [...countByStroke.entries()].map(([k, v]) => ({
-        stroke: k,
-        count: v,
-      })),
+      targetMonth: month,
     },
     fetchedAt,
     cached,
-    note: "취소 포함 행은 제외했습니다. 대상 월은 시트 G2(대상 월)와 신청구분을 따릅니다.",
+    note: "사전예약 + 대상 월 + 운영 취소 제외. 고객 수와 신청 건수를 구분합니다.",
   };
 }
 
 export async function queryCoach(filters: OpsFilters) {
-  const { values, fetchedAt, cached } = await readOpsSheetValues({
-    sheetName: OPS_SHEETS.coach,
-    force: filters.force,
+  const date = filters.date || filters.dateFrom;
+  if (!date || !filters.session) {
+    return {
+      section: "coach" as const,
+      columns: [] as string[],
+      columnLabels: {} as Record<string, string>,
+      rows: [] as Record<string, string>[],
+      summary: { rowCount: 0 },
+      fetchedAt: new Date().toISOString(),
+      cached: false,
+      errorHint: "수업일(시작일)과 타임을 입력한 뒤 조회해 주세요.",
+    };
+  }
+
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(
+    filters.force,
+  );
+  const built = buildCoachRoster({
+    applications,
+    date,
+    session: filters.session,
+    className: filters.className || filters.stroke || "",
+    center: filters.center,
   });
-  if (values.length < 2) throw new Error("코치용 명단 시트가 비어 있습니다.");
 
-  // 시트 구조: 1행 G/H/I = 날짜/타임/클래스 라벨, 2행 = 선택값 + A~E 헤더
-  const metaDate = normalizeOpsDate(cell(values[1], 6));
-  const metaSession = cell(values[1], 7);
-  const metaClass = cell(values[1], 8);
-  const header = values[1];
-
-  const rows = [];
-  for (let r = 2; r < values.length; r++) {
-    const row = values[r];
-    const name = cell(row, 0);
-    if (!name) continue;
-    const gender = cell(row, 1);
-    const exp = cell(row, 2);
-    const pain = cell(row, 3);
-    const goal = cell(row, 4);
-    const coach = cell(row, 5) || "미배정";
-
-    if (filters.dateFrom || filters.dateTo) {
-      if (!inDateRange(metaDate, filters.dateFrom, filters.dateTo)) continue;
-    }
-    if (filters.session && metaSession !== filters.session) continue;
-    if (filters.stroke && !metaClass.includes(filters.stroke)) continue;
-    if (filters.coach && filters.coach !== "미배정" && coach !== filters.coach) {
-      continue;
-    }
-    if (filters.coach === "미배정" && coach !== "미배정") continue;
-    if (!textSearch(`${name}${goal}${pain}`, filters.q)) continue;
-
-    rows.push({
-      name,
-      gender,
-      experience: exp,
-      pain,
-      goal,
-      coach,
-      date: metaDate,
-      dateLabel: formatReadableDate(metaDate),
-      session: metaSession,
-      className: metaClass,
-      center: filters.center || "(시트 선택값 기준)",
-    });
+  let rows = built.rows;
+  if (filters.coach === "미배정") {
+    rows = rows.filter((r) => r.coach === "미배정");
+  } else if (filters.coach) {
+    rows = rows.filter((r) => r.coach === filters.coach);
+  }
+  if (filters.q) {
+    rows = rows.filter((r) =>
+      textSearch(`${r.name}${r.goal}${r.pain}`, filters.q),
+    );
   }
 
   return {
@@ -512,6 +553,7 @@ export async function queryCoach(filters: OpsFilters) {
       "dateLabel",
       "session",
       "className",
+      "center",
     ],
     columnLabels: {
       name: "성함",
@@ -523,34 +565,28 @@ export async function queryCoach(filters: OpsFilters) {
       dateLabel: "수업일",
       session: "타임",
       className: "클래스",
+      center: "센터",
     },
     rows,
     summary: {
+      ...built.summary,
       rowCount: rows.length,
-      sheetDate: metaDate,
-      sheetSession: metaSession,
-      sheetClass: metaClass,
-      note: "코치 배정 열이 비어 있으면 '미배정'으로 표시합니다. 날짜·타임·클래스는 시트 상단 선택값입니다.",
+      sheetDate: date,
+      sheetSession: filters.session,
+      sheetClass: filters.className || filters.stroke || "(전체 매칭)",
     },
-    headerPreview: header,
     fetchedAt,
     cached,
   };
 }
 
+/**
+ * 알림톡 명단 — 시트 탭을 그대로 읽지 않고 엔진으로 대상 구성.
+ * kind: confirm | waitlist | sent | failed
+ */
 export async function queryAlimtalk(filters: OpsFilters) {
-  const { centers, titles } = await getOpsCenterSheetMaps(filters.force);
-  let sheetName = filters.alimtalkSheet || "";
-  if (!sheetName && filters.center) {
-    const hit = centers.find(
-      (c) =>
-        c.label === filters.center ||
-        c.label.includes(filters.center!) ||
-        filters.center!.includes(c.label),
-    );
-    sheetName = hit?.alimtalkSheets[0] || "";
-  }
-  if (!sheetName) {
+  const { centers } = await getOpsCenterSheetMaps(filters.force);
+  if (!filters.center) {
     return {
       section: "alimtalk" as const,
       columns: [] as string[],
@@ -563,89 +599,242 @@ export async function queryAlimtalk(filters: OpsFilters) {
       },
       fetchedAt: new Date().toISOString(),
       cached: false,
-      errorHint:
-        "알림톡 시트를 선택하거나 센터를 골라 주세요. (조회만 하며 발송·상태 변경 없음)",
+      errorHint: "센터를 선택해 주세요. (시트 이름만으로 확정/대기를 단정하지 않습니다)",
     };
   }
-  if (!titles.includes(sheetName)) {
-    throw new Error(`알림톡 시트를 찾을 수 없습니다: ${sheetName}`);
+
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(
+    filters.force,
+  );
+  const kind = filters.alimtalkKind || "confirm";
+  const date = filters.date || filters.dateFrom;
+
+  if (kind === "waitlist") {
+    let rows = buildWaitlistAlimtalkTargets({
+      applications,
+      center: filters.center,
+      date,
+    });
+    if (filters.q) {
+      rows = rows.filter((r) =>
+        textSearch(`${r.name}${r.phone}${r.className}`, filters.q),
+      );
+    }
+    // 출력 순서: 전화 / 고객명 / 날짜 / 장소 / 클래스 / 타임
+    const mapped = rows.map((r) => ({
+      phone: r.phone,
+      name: r.name,
+      dateLabel: r.dateLabel,
+      center: r.center,
+      className: r.className,
+      session: r.session,
+      orderNumber: r.orderNumber,
+      confirmedStatus: r.confirmedStatus,
+      paymentStatus: r.paymentStatus,
+      lastNotify: r.lastNotify,
+    }));
+    return {
+      section: "alimtalk" as const,
+      kind,
+      columns: [
+        "phone",
+        "name",
+        "dateLabel",
+        "center",
+        "className",
+        "session",
+        "orderNumber",
+        "lastNotify",
+      ],
+      columnLabels: {
+        phone: "전화번호",
+        name: "고객명",
+        dateLabel: "날짜",
+        center: "장소",
+        className: "클래스명",
+        session: "타임",
+        orderNumber: "신청번호",
+        lastNotify: "마지막알림",
+      },
+      rows: mapped,
+      summary: {
+        rowCount: mapped.length,
+        kind,
+        note: "예약대기 & 미발송 & 입금상태가 미입금/입금완료/환불완료가 아닌 대상",
+        centers,
+      },
+      fetchedAt,
+      cached,
+      note: "조회만으로는 발송완료를 기록하지 않습니다. 발송은 dry-run이 기본입니다.",
+    };
   }
 
-  const { values, fetchedAt, cached } = await readOpsSheetValues({
-    sheetName,
-    force: filters.force,
-  });
-  if (!values.length) throw new Error("알림톡 시트가 비어 있습니다.");
-  const header = values[0].map((h, i) => h || `열${i + 1}`);
-  const rows: Record<string, string>[] = [];
-  for (let r = 1; r < values.length; r++) {
-    const row = values[r];
-    const obj: Record<string, string> = {};
-    let empty = true;
-    header.forEach((h, i) => {
-      let v = cell(row, i);
-      if (h.includes("특강일") || h.includes("날짜")) {
-        const iso = normalizeOpsDate(v);
-        if (iso) v = formatReadableDate(iso);
-      }
-      if (h.includes("휴대폰") || h.includes("전화")) {
-        v = v.replace(/\D/g, "");
-        if (v && !v.startsWith("0") && v.length >= 10) {
-          // 이미 0이 있으면 유지
-        }
-      }
-      obj[h] = v;
-      if (v) empty = false;
-    });
-    if (empty) continue;
-    if (Object.values(obj).some((v) => v.includes("발송 대상 없음"))) continue;
-    if (filters.q && !textSearch(Object.values(obj).join(" "), filters.q)) {
-      continue;
-    }
-    rows.push(obj);
+  if (kind === "sent") {
+    const confirmed = buildConfirmedRoster({
+      applications,
+      center: filters.center,
+      date,
+    }).filter((r) => String(r.lastNotify || "").trim());
+    const waitSent = applications.filter(
+      (a) =>
+        matchesCenter(a.center, filters.center) &&
+        (!date || a.date === date) &&
+        a.lastNotify.replace(/\s/g, "") === "예약대기발송",
+    );
+    const rows = [
+      ...confirmed.map((r) => ({
+        phone: r.phone,
+        name: r.name,
+        dateLabel: r.dateLabel,
+        center: r.center,
+        className: r.className,
+        session: r.session,
+        orderNumber: r.orderNumber,
+        lastNotify: r.lastNotify,
+        kind: "확정계열",
+      })),
+      ...waitSent.map((a) => ({
+        phone: a.phone,
+        name: a.name,
+        dateLabel: formatReadableDate(a.date),
+        center: a.center,
+        className: a.classActual || a.classRaw,
+        session: a.session,
+        orderNumber: a.orderNumber,
+        lastNotify: a.lastNotify,
+        kind: "대기발송",
+      })),
+    ];
+    return {
+      section: "alimtalk" as const,
+      kind,
+      columns: [
+        "phone",
+        "name",
+        "dateLabel",
+        "center",
+        "className",
+        "session",
+        "lastNotify",
+        "kind",
+        "orderNumber",
+      ],
+      columnLabels: {
+        phone: "전화번호",
+        name: "고객명",
+        dateLabel: "특강일",
+        center: "장소",
+        className: "클래스명",
+        session: "타임",
+        lastNotify: "마지막알림",
+        kind: "구분",
+        orderNumber: "신청번호",
+      },
+      rows,
+      summary: { rowCount: rows.length, kind, centers },
+      fetchedAt,
+      cached,
+    };
   }
+
+  // confirm (기본) — 템플릿 변수 열 순서 유지
+  let targets = buildConfirmAlimtalkTargets({
+    applications,
+    center: filters.center,
+    date,
+  });
+  if (kind === "failed") {
+    // 실패 기록은 마지막알림에 실패 표기가 있는 경우(운영 관례). 없으면 빈 목록.
+    targets = buildConfirmedRoster({
+      applications,
+      center: filters.center,
+      date,
+    }).filter((r) => /실패|오류|error/i.test(r.lastNotify));
+  }
+  if (filters.q) {
+    targets = targets.filter((r) =>
+      textSearch(`${r.name}${r.phone}${r.className}`, filters.q),
+    );
+  }
+
+  const rows = targets.map((r) => ({
+    휴대폰: r.phone,
+    고객명: r.name,
+    특강일: r.dateLabel,
+    장소: r.center,
+    클래스명: r.className,
+    타임: r.session,
+    신청번호: r.orderNumber,
+    마지막알림: r.lastNotify,
+    source: r.source,
+  }));
 
   return {
     section: "alimtalk" as const,
-    sheetName,
-    columns: header,
-    columnLabels: Object.fromEntries(header.map((h) => [h, h])),
+    kind: kind === "failed" ? "failed" : "confirm",
+    columns: ["휴대폰", "고객명", "특강일", "장소", "클래스명", "타임", "신청번호"],
+    columnLabels: {
+      휴대폰: "휴대폰",
+      고객명: "고객명",
+      특강일: "특강일",
+      장소: "장소",
+      클래스명: "클래스명",
+      타임: "타임",
+      신청번호: "신청번호",
+    },
     rows,
     summary: {
       rowCount: rows.length,
-      note: "조회·다운로드만 가능합니다. 원본 발송 상태를 바꾸거나 메시지를 보내지 않습니다.",
+      kind: kind === "failed" ? "failed" : "confirm",
+      note:
+        kind === "failed"
+          ? "마지막알림에 실패/오류가 적힌 확정·입금 건"
+          : "예약확정+입금완료+마지막알림 빈칸 (발송 대상)",
       centers,
+      availableSheets: centers.flatMap((c) => c.alimtalkSheets),
     },
     fetchedAt,
     cached,
+    note: "시트 API로 T만 바꾸면 Apps Script onEdit이 돌지 않습니다. 발송은 사이트 API로만 합니다.",
   };
 }
 
 export async function queryMeta(force = false) {
   if (force) clearOpsSheetCache();
   const { titles, centers } = await getOpsCenterSheetMaps(force);
-  const profit = await readOpsSheetValues({
-    sheetName: OPS_SHEETS.profit,
-    range: "A1:D200",
-    force,
-  });
-  const centersFromProfit = new Set<string>();
+  const { applications, fetchedAt, cached } = await loadApplicantUniverse(force);
+  const centersSet = new Set<string>();
   const months = new Set<string>();
-  for (let r = 1; r < profit.values.length; r++) {
-    const center = cell(profit.values[r], 2).replace(/\s*합계\s*$/, "");
-    const month = normalizeMonthKey(cell(profit.values[r], 1));
-    if (center) centersFromProfit.add(center);
-    if (month) months.add(month);
+  for (const a of applications) {
+    if (a.center) centersSet.add(a.center.trim());
+    const m = normalizeMonthKey(a.date);
+    if (/^\d{4}-\d{2}$/.test(m)) months.add(m);
   }
+  // 손익 시트 센터도 포함
+  try {
+    const profit = await readOpsSheetValues({
+      sheetName: OPS_SHEETS.profit,
+      range: "A1:D300",
+      force,
+    });
+    const inputs = parseProfitSheetInputs(profit.values);
+    for (const row of inputs) {
+      if (row.center) centersSet.add(row.center);
+      if (row.month) months.add(row.month);
+    }
+  } catch (e: any) {
+    console.warn("[운영엔진] 손익 메타 보조 로드 실패:", e?.message || e);
+  }
+
   return {
     section: "meta" as const,
     spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || "",
     titles,
-    centers: [...centersFromProfit].sort((a, b) => a.localeCompare(b, "ko")),
+    centers: [...centersSet].sort((a, b) => a.localeCompare(b, "ko")),
     centerSheets: centers,
     months: [...months].sort(),
     programs: ["특강", "진단", "스타트·턴", "센터합계"],
-    fetchedAt: profit.fetchedAt,
-    cached: profit.cached,
+    fetchedAt,
+    cached,
   };
 }

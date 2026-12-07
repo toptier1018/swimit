@@ -10,7 +10,9 @@ import {
   queryAdvance,
   queryAlimtalk,
   queryCoach,
+  queryConfirmed,
   queryProfit,
+  querySales,
   queryStudents,
 } from "@/lib/ops-admin/queries";
 
@@ -43,7 +45,9 @@ export async function POST(request: NextRequest) {
   try {
     let data:
       | Awaited<ReturnType<typeof queryProfit>>
+      | Awaited<ReturnType<typeof querySales>>
       | Awaited<ReturnType<typeof queryStudents>>
+      | Awaited<ReturnType<typeof queryConfirmed>>
       | Awaited<ReturnType<typeof queryAdvance>>
       | Awaited<ReturnType<typeof queryCoach>>
       | Awaited<ReturnType<typeof queryAlimtalk>>;
@@ -52,8 +56,14 @@ export async function POST(request: NextRequest) {
       case "profit":
         data = await queryProfit(filters);
         break;
+      case "sales":
+        data = await querySales(filters);
+        break;
       case "students":
         data = await queryStudents(filters);
+        break;
+      case "confirmed":
+        data = await queryConfirmed(filters);
         break;
       case "advance":
         data = await queryAdvance(filters);
@@ -71,7 +81,13 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    let rows = data.rows as Record<string, unknown>[];
+    let rows = (data.rows as Record<string, unknown>[]).map((row) => {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(row)) {
+        out[k] = v == null ? "" : v;
+      }
+      return out;
+    });
     if (selectedIds && selectedIds.length > 0) {
       rows = selectedIds
         .map((i: number) => rows[i])
@@ -90,7 +106,7 @@ export async function POST(request: NextRequest) {
     if (format === "csv") {
       const csv = buildCsv({
         columns: data.columns,
-        columnLabels: data.columnLabels,
+        columnLabels: data.columnLabels as Record<string, string>,
         rows,
       });
       return new NextResponse(csv, {
@@ -105,7 +121,7 @@ export async function POST(request: NextRequest) {
     const buf = await buildXlsxBuffer({
       sheetName: section,
       columns: data.columns,
-      columnLabels: data.columnLabels,
+      columnLabels: data.columnLabels as Record<string, string>,
       rows,
     });
     return new NextResponse(new Uint8Array(buf), {

@@ -1,0 +1,157 @@
+
+===== 특강·진단 손익관리!N2 =====
+=ARRAYFORMULA(LET(dates,VSTACK('스윔잇 수강자 운영'!N2:N,'스윔잇 vip'!M2:M),centers,VSTACK('스윔잇 수강자 운영'!O2:O,'스윔잇 vip'!N2:N),classes,VSTACK('스윔잇 수강자 운영'!P2:P,'스윔잇 vip'!O2:O),confirmed,VSTACK('스윔잇 수강자 운영'!R2:R,'스윔잇 vip'!R2:R),paid,VSTACK('스윔잇 수강자 운영'!S2:S,'스윔잇 vip'!S2:S),SUMPRODUCT(N(IFERROR(IF(ISNUMBER(dates),INT(dates),DATEVALUE(dates)),0)=INT(A2)),N(TRIM(centers)=TRIM(C2)),N(TRIM(confirmed)="예약확정"),N(TRIM(paid)="입금완료"),N(IF(D2="진단",REGEXMATCH(TRIM(classes),"진단"),IF(D2="스타트·턴",REGEXMATCH(TRIM(classes),"스타트|턴"),IF(COUNTIFS($A:$A,A2,$C:$C,C2,$D:$D,"스타트·턴")>0,REGEXMATCH(TRIM(classes),"진단|스타트|턴")=FALSE,REGEXMATCH(TRIM(classes),"진단")=FALSE)))),N(TRIM(classes)<>""))))
+
+===== 특강·진단 손익관리!S2 =====
+=IF(A2="","",IF(C2="부산 · 조이풀스윔",ROUND(IFERROR(200000*J2/SUMIFS($J:$J,$A:$A,A2,$C:$C,C2),0)+IFERROR(MAX(SUMIFS($N:$N,$A:$A,A2,$C:$C,C2)-20,0)*10000*N2/SUMIFS($N:$N,$A:$A,A2,$C:$C,C2),0),0),IF(REGEXMATCH(TO_TEXT(I2),"^인당"),IFERROR(VALUE(SUBSTITUTE(REGEXEXTRACT(TO_TEXT(I2),"[0-9,.]+"),",",""))*N2,0),IFERROR(IF(ISNUMBER(I2),I2,VALUE(SUBSTITUTE(REGEXEXTRACT(TO_TEXT(I2),"[0-9,.]+"),",","")))*J2/SUMIFS($J:$J,$A:$A,A2,$C:$C,C2),0))))
+
+===== 월별 사전예약 문자명단!A2 =====
+=ARRAYFORMULA(IF($G$2="","",IFNA(UNIQUE(FILTER({TO_TEXT('스윔잇 수강자'!D2:D),'스윔잇 수강자'!C2:C,IF('스윔잇 수강자'!D2:D<>"",VALUE(RIGHT($G$2,2))&"월 사전신청",""),'스윔잇 수강자'!O2:O,'스윔잇 수강자'!K2:K},TRIM('스윔잇 수강자'!P2:P)="사전예약",IFERROR(TEXT(IF(ISNUMBER('스윔잇 수강자'!N2:N),'스윔잇 수강자'!N2:N,DATEVALUE('스윔잇 수강자'!N2:N)),"yyyy-mm"),"")=$G$2,COUNTIF(IFNA(FILTER('스윔잇 수강자 운영'!B2:B,TRIM('스윔잇 수강자 운영'!R2:R)="취소"),""),'스윔잇 수강자'!B2:B)=0,'스윔잇 수강자'!D2:D<>"")),"")))
+
+===== 코치용 명단!A2 =====
+={
+"성함","성별","수영경력","통증부위","해결문제";
+{
+  IFERROR(
+    FILTER(
+      {
+        '스윔잇 수강자 운영'!C2:C,
+        '스윔잇 수강자 운영'!F2:F,
+        '스윔잇 수강자 운영'!H2:H,
+        '스윔잇 수강자 운영'!I2:I,
+        '스윔잇 수강자 운영'!J2:J
+      },
+      INT('스윔잇 수강자 운영'!N2:N)=INT($G$2),
+      TRIM('스윔잇 수강자 운영'!L2:L)=TRIM($H$2),
+      REGEXMATCH(
+        REGEXREPLACE(
+          TRIM(
+            IF(
+              '스윔잇 수강자 운영'!P2:P<>"",
+              '스윔잇 수강자 운영'!P2:P,
+              '스윔잇 수강자 운영'!K2:K
+            )
+          ),
+          "\s",
+          ""
+        ),
+        REGEXREPLACE(TRIM($I$2),"\s","")
+      ),
+      TRIM('스윔잇 수강자 운영'!R2:R)="예약확정",
+      TRIM('스윔잇 수강자 운영'!S2:S)="입금완료"
+    ),
+    {"","","","",""}
+  );
+  IFERROR(
+    FILTER(
+      {
+        '스윔잇 vip'!B2:B,
+        '스윔잇 vip'!E2:E,
+        '스윔잇 vip'!G2:G,
+        '스윔잇 vip'!H2:H,
+        '스윔잇 vip'!I2:I
+      },
+      INT('스윔잇 vip'!M2:M)=INT($G$2),
+      TRIM('스윔잇 vip'!K2:K)=TRIM($H$2),
+      REGEXMATCH(
+        REGEXREPLACE(TRIM('스윔잇 vip'!O2:O),"\s",""),
+        REGEXREPLACE(TRIM($I$2),"\s","")
+      ),
+      TRIM('스윔잇 vip'!R2:R)="예약확정",
+      TRIM('스윔잇 vip'!S2:S)="입금완료"
+    ),
+    {"","","","",""}
+  )
+}
+}
+
+===== 서울 송파 · 헬스보이짐 확정 수강자!A3 =====
+=ARRAYFORMULA(LET(data,VSTACK(HSTACK(TO_TEXT('스윔잇 수강자 운영'!D2:D),'스윔잇 수강자 운영'!C2:C,IF(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0)=0,"",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0),"yyyy년 m월 d일")),'스윔잇 수강자 운영'!O2:O,'스윔잇 수강자 운영'!P2:P,'스윔잇 수강자 운영'!L2:L,IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0),TRIM('스윔잇 수강자 운영'!R2:R),TRIM('스윔잇 수강자 운영'!S2:S),TRIM('스윔잇 수강자 운영'!T2:T)),HSTACK(TO_TEXT('스윔잇 vip'!C2:C),'스윔잇 vip'!B2:B,IF(IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0)=0,"",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0),"yyyy년 m월 d일")),'스윔잇 vip'!N2:N,'스윔잇 vip'!O2:O,'스윔잇 vip'!K2:K,IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0),TRIM('스윔잇 vip'!R2:R),TRIM('스윔잇 vip'!S2:S),TRIM('스윔잇 vip'!T2:T))),VSTACK(HSTACK("메시지 수신 휴대폰 번호","#{고객명}","#{특강일}","#{장소}","#{클래스명}","#{타임}"),CHOOSECOLS(SORT(IFNA(FILTER(data,TRIM(CHOOSECOLS(data,4))="서울 송파 · 헬스보이짐",CHOOSECOLS(data,8)="예약확정",CHOOSECOLS(data,9)="입금완료",CHOOSECOLS(data,7)=INT($F$1)),HSTACK("현재 확정 수강자 없음","","","","","",0,"","","")),7,TRUE,6,TRUE,5,TRUE),1,2,3,4,5,6))))
+
+===== 서울 송파 · 헬스보이짐 예약확정알림톡!A1 =====
+=ARRAYFORMULA(LET(data,VSTACK(HSTACK(TO_TEXT('스윔잇 수강자 운영'!D2:D),'스윔잇 수강자 운영'!C2:C,IF(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0)=0,"",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0),"yyyy년 m월 d일")),'스윔잇 수강자 운영'!O2:O,'스윔잇 수강자 운영'!P2:P,'스윔잇 수강자 운영'!L2:L,IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0),TRIM('스윔잇 수강자 운영'!R2:R),TRIM('스윔잇 수강자 운영'!S2:S),TRIM('스윔잇 수강자 운영'!T2:T)),HSTACK(TO_TEXT('스윔잇 vip'!C2:C),'스윔잇 vip'!B2:B,IF(IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0)=0,"",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0),"yyyy년 m월 d일")),'스윔잇 vip'!N2:N,'스윔잇 vip'!O2:O,'스윔잇 vip'!K2:K,IFERROR(IF(ISNUMBER('스윔잇 vip'!M2:M),INT('스윔잇 vip'!M2:M),DATEVALUE('스윔잇 vip'!M2:M)),0),TRIM('스윔잇 vip'!R2:R),TRIM('스윔잇 vip'!S2:S),TRIM('스윔잇 vip'!T2:T))),VSTACK(HSTACK("메시지 수신 휴대폰 번호","#{고객명}","#{특강일}","#{장소}","#{클래스명}","#{타임}"),CHOOSECOLS(SORT(IFNA(FILTER(data,TRIM(CHOOSECOLS(data,4))="서울 송파 · 헬스보이짐",CHOOSECOLS(data,8)="예약확정",CHOOSECOLS(data,9)="입금완료",CHOOSECOLS(data,10)=""),HSTACK("현재 발송 대상 없음","","","","","",0,"","","")),7,TRUE,6,TRUE,5,TRUE),1,2,3,4,5,6))))
+
+===== 부산 조이풀 예약확정알림톡발송!A1 =====
+=VSTACK(
+  HSTACK(
+    "메시지 수신 휴대폰 번호",
+    "#{고객명}",
+    "#{특강일}",
+    "#{장소}",
+    "#{클래스명}",
+    "#{타임}"
+  ),
+  IFERROR(
+    CHOOSECOLS(
+      SORT(
+        FILTER(
+          VSTACK(
+            HSTACK(
+              '스윔잇 수강자 운영'!D2:D,
+              '스윔잇 수강자 운영'!C2:C,
+              ARRAYFORMULA(IF('스윔잇 수강자 운영'!N2:N="","",CHAR(8203)&YEAR('스윔잇 수강자 운영'!N2:N)&"년 "&MONTH('스윔잇 수강자 운영'!N2:N)&"월 "&DAY('스윔잇 수강자 운영'!N2:N)&"일")),
+              '스윔잇 수강자 운영'!O2:O,
+              '스윔잇 수강자 운영'!P2:P,
+              '스윔잇 수강자 운영'!L2:L,
+              ARRAYFORMULA(IF('스윔잇 수강자 운영'!N2:N="","",TEXT('스윔잇 수강자 운영'!N2:N,"yyyymmdd")))
+            ),
+            HSTACK(
+              '스윔잇 vip'!C2:C,
+              '스윔잇 vip'!B2:B,
+              ARRAYFORMULA(IF('스윔잇 vip'!M2:M="","",CHAR(8203)&YEAR('스윔잇 vip'!M2:M)&"년 "&MONTH('스윔잇 vip'!M2:M)&"월 "&DAY('스윔잇 vip'!M2:M)&"일")),
+              '스윔잇 vip'!N2:N,
+              '스윔잇 vip'!O2:O,
+              '스윔잇 vip'!K2:K,
+              ARRAYFORMULA(IF('스윔잇 vip'!M2:M="","",TEXT('스윔잇 vip'!M2:M,"yyyymmdd")))
+            )
+          ),
+          VSTACK(
+            TRIM('스윔잇 수강자 운영'!R2:R),
+            TRIM('스윔잇 vip'!R2:R)
+          )="예약확정",
+          VSTACK(
+            TRIM('스윔잇 수강자 운영'!S2:S),
+            TRIM('스윔잇 vip'!S2:S)
+          )="입금완료",
+          VSTACK(
+            TRIM('스윔잇 수강자 운영'!T2:T),
+            TRIM('스윔잇 vip'!T2:T)
+          )="",
+          VSTACK(
+            TRIM('스윔잇 수강자 운영'!O2:O),
+            TRIM('스윔잇 vip'!N2:N)
+          )="부산 · 조이풀스윔"
+        ),
+        7,
+        TRUE
+      ),
+      1,2,3,4,5,6
+    ),
+    HSTACK("현재 발송 대상 없음","","","","","")
+  )
+)
+
+===== 목동 예약대기!A2 =====
+=IFERROR(
+  FILTER(
+    {
+      '스윔잇 수강자 운영'!D2:D,
+      '스윔잇 수강자 운영'!C2:C,
+      '스윔잇 수강자 운영'!N2:N,
+      '스윔잇 수강자 운영'!O2:O,'스윔잇 수강자 운영'!P2:P,'스윔잇 수강자 운영'!L2:L
+    },
+    ARRAYFORMULA(TRIM('스윔잇 수강자 운영'!R2:R))="예약대기",
+    ARRAYFORMULA(TRIM('스윔잇 수강자 운영'!T2:T))<>"예약대기발송",
+    ARRAYFORMULA(TRIM('스윔잇 수강자 운영'!O2:O))="서울 목동 · 목동스포츠센터",
+    ARRAYFORMULA(INT('스윔잇 수강자 운영'!N2:N))=INT($G$1),
+    ARRAYFORMULA(
+      NOT(
+        REGEXMATCH(
+          TRIM('스윔잇 수강자 운영'!S2:S),
+          "^(미입금|입금완료|환불완료)$"
+        )
+      )
+    )
+  ),
+  "현재 예약대기 알림톡 발송 대상 없음"
+)

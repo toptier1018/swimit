@@ -1,0 +1,987 @@
+[
+  {
+    "tab": "특강·진단 손익관리",
+    "header": [
+      "날짜",
+      "월",
+      "센터 · 확정 명단",
+      "프로그램",
+      "수업시간",
+      "선생님수",
+      "강사시급",
+      "인건비",
+      "대관비",
+      "레인수",
+      "레인당정원",
+      "최대인원",
+      "수강료",
+      "현재수강인원",
+      "무료초대 인원",
+      "실구매인원",
+      "무료초대 차감액",
+      "매출",
+      "대관총비용",
+      "기타비용",
+      "총비용",
+      "순이익",
+      "수익률",
+      "모집률",
+      "손익분기점",
+      "손익상태"
+    ],
+    "formulaCells": 2275,
+    "functions": [
+      [
+        "IF",
+        546
+      ],
+      [
+        "TRIM",
+        216
+      ],
+      [
+        "IFERROR",
+        187
+      ],
+      [
+        "N",
+        169
+      ],
+      [
+        "SUM",
+        126
+      ],
+      [
+        "REGEXMATCH",
+        121
+      ],
+      [
+        "VSTACK",
+        120
+      ],
+      [
+        "TEXT",
+        114
+      ],
+      [
+        "SUMIFS",
+        100
+      ],
+      [
+        "MAX",
+        50
+      ],
+      [
+        "VALUE",
+        50
+      ],
+      [
+        "SUBSTITUTE",
+        50
+      ],
+      [
+        "REGEXEXTRACT",
+        50
+      ],
+      [
+        "OR",
+        50
+      ],
+      [
+        "ISNUMBER",
+        49
+      ],
+      [
+        "INT",
+        48
+      ],
+      [
+        "COUNTIFS",
+        29
+      ],
+      [
+        "HYPERLINK",
+        26
+      ],
+      [
+        "ROUND",
+        25
+      ],
+      [
+        "ROUNDUP",
+        25
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "B2",
+        "formula": "=TEXT(A2,\"yyyy-mm\")"
+      },
+      {
+        "cell": "C2",
+        "formula": "=HYPERLINK(\"#gid=290827437\",\"경기 동탄 · 스윔스튜디오제이\")"
+      },
+      {
+        "cell": "H2",
+        "formula": "=E2*F2*G2"
+      },
+      {
+        "cell": "L2",
+        "formula": "=J2*K2"
+      },
+      {
+        "cell": "N2",
+        "formula": "=ARRAYFORMULA(LET(dates,VSTACK('스윔잇 수강자 운영'!N2:N,'스윔잇 vip'!M2:M),centers,VSTACK('스윔잇 수강자 운영'!O2:O,'스윔잇 vip'!N2:N),classes,VSTACK('스윔잇 수강자 운영'!P2:P,'스윔잇 vip'!O2:O),confirmed,VSTACK('스윔잇 수강자 운영'!R2:R,'스윔잇 vip'!R2:R),paid,V"
+      },
+      {
+        "cell": "Q2",
+        "formula": "=IF(A2=\"\",\"\",IF(O2=\"\",\"\",M2*O2))"
+      },
+      {
+        "cell": "R2",
+        "formula": "=IF(A2=\"\",\"\",M2*MAX(N2-N(O2),0))"
+      },
+      {
+        "cell": "S2",
+        "formula": "=IF(A2=\"\",\"\",IF(C2=\"부산 · 조이풀스윔\",ROUND(IFERROR(200000*J2/SUMIFS($J:$J,$A:$A,A2,$C:$C,C2),0)+IFERROR(MAX(SUMIFS($N:$N,$A:$A,A2,$C:$C,C2)-20,0)*10000*N2/SUMIFS($N:$N,$A:$A,A2,$C:$C,C2),0),0),IF(REGEXMATCH(TO_TEXT(I2),\"^인당\")"
+      }
+    ]
+  },
+  {
+    "tab": "스윔잇 수강자",
+    "header": [
+      "접수일시",
+      "신청번호",
+      "이름",
+      "전화번호",
+      "이메일",
+      "성별",
+      "거주지역",
+      "수영경력",
+      "통증부위",
+      "해결문제",
+      "클래스",
+      "회차",
+      "레인",
+      "날짜",
+      "특강지역",
+      "예약상태",
+      "링크",
+      "입금기한",
+      "대기순번",
+      "",
+      "유입경로",
+      "video",
+      "source",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign"
+    ],
+    "formulaCells": 11,
+    "functions": [
+      [
+        "IF",
+        4
+      ],
+      [
+        "ARRAYFORMULA",
+        2
+      ],
+      [
+        "COUNTIFS",
+        2
+      ],
+      [
+        "TEXT",
+        1
+      ],
+      [
+        "INT",
+        1
+      ],
+      [
+        "TIME",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "Q2",
+        "formula": "=ARRAYFORMULA(IF(L2:L=\"\",\"\",L2:L&\"-\"&M2:M&\"-\"&TEXT(N2:N,\"yyyy-mm-dd\")))"
+      },
+      {
+        "cell": "R2",
+        "formula": "=ARRAYFORMULA(\n IF(\n  (P2:P=\"입금대기\")+(P2:P=\"결제대기\"),\n  INT(A2:A)+1+TIME(14,0,0),\n  \"\"\n )\n)"
+      },
+      {
+        "cell": "S2",
+        "formula": "=IF(P2<>\"예약대기\",\"\",COUNTIFS($Q$2:Q2,Q2,$P$2:P2,\"예약대기\"))"
+      },
+      {
+        "cell": "S3",
+        "formula": "=IF(P3<>\"예약대기\",\"\",COUNTIFS($Q$2:Q3,Q3,$P$2:P3,\"예약대기\"))"
+      }
+    ]
+  },
+  {
+    "tab": "스윔잇 수강자 운영",
+    "header": [
+      "접수일시",
+      "신청번호",
+      "이름",
+      "전화번호",
+      "이메일",
+      "성별",
+      "거주지역",
+      "수영경력",
+      "통증부위",
+      "해결문제",
+      "클래스",
+      "회차",
+      "레인",
+      "날짜",
+      "특강지역",
+      "실제 클래스",
+      "예약상태",
+      "확정예약상태",
+      "입금상태",
+      "마지막알림",
+      "변경클래스",
+      "환불유형",
+      "환불금액",
+      "정원키",
+      "입금확인일",
+      "입금기한"
+    ],
+    "formulaCells": 23,
+    "functions": [
+      [
+        "IF",
+        11
+      ],
+      [
+        "INT",
+        4
+      ],
+      [
+        "TIME",
+        4
+      ],
+      [
+        "ARRAYFORMULA",
+        3
+      ],
+      [
+        "TEXT",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A2",
+        "formula": "=ARRAYFORMULA(\nIF('스윔잇 수강자'!B2:B=\"\",\"\",\n'스윔잇 수강자'!A2:O\n))"
+      },
+      {
+        "cell": "P2",
+        "formula": "=IF(U2<>\"\",U2,K2)"
+      },
+      {
+        "cell": "Q2",
+        "formula": "=ARRAYFORMULA('스윔잇 수강자'!P2:P)"
+      },
+      {
+        "cell": "X2",
+        "formula": "=ARRAYFORMULA(IF(L2:L=\"\",\"\",TEXT(N2:N,\"yyyy-mm-dd\")&\"-\"&L2:L&\"-\"&IF(P2:P=\"\",K2:K,P2:P)&\"-\"&O2:O))"
+      },
+      {
+        "cell": "Z2",
+        "formula": "=IF(Q2=\"입금대기\",INT(A2)+1+TIME(14,0,0),\"\")"
+      },
+      {
+        "cell": "P3",
+        "formula": "=IF(U3<>\"\",U3,K3)"
+      },
+      {
+        "cell": "Z3",
+        "formula": "=IF(Q3=\"입금대기\",INT(A3)+1+TIME(14,0,0),\"\")"
+      },
+      {
+        "cell": "P4",
+        "formula": "=IF(U4<>\"\",U4,K4)"
+      }
+    ]
+  },
+  {
+    "tab": "월별 사전예약 문자명단",
+    "header": [
+      "전화번호",
+      "이름",
+      "신청구분",
+      "센터명",
+      "영법 / 프로그램",
+      "",
+      "대상 월 (YYYY-MM)",
+      "",
+      "센터명",
+      "영법 / 프로그램",
+      "사전예약 인원"
+    ],
+    "formulaCells": 21,
+    "functions": [
+      [
+        "IFNA",
+        3
+      ],
+      [
+        "IF",
+        3
+      ],
+      [
+        "FILTER",
+        2
+      ],
+      [
+        "TEXT",
+        2
+      ],
+      [
+        "TRIM",
+        2
+      ],
+      [
+        "QUERY",
+        1
+      ],
+      [
+        "ARRAYFORMULA",
+        1
+      ],
+      [
+        "UNIQUE",
+        1
+      ],
+      [
+        "VALUE",
+        1
+      ],
+      [
+        "RIGHT",
+        1
+      ],
+      [
+        "IFERROR",
+        1
+      ],
+      [
+        "ISNUMBER",
+        1
+      ],
+      [
+        "DATEVALUE",
+        1
+      ],
+      [
+        "COUNTIF",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "I1",
+        "formula": "=IFNA(QUERY(A2:E,\"select D,E,count(A) where A is not null group by D,E order by D,count(A) desc label D '센터명', E '영법 / 프로그램', count(A) '사전예약 인원'\",0),{\"센터명\",\"영법 / 프로그램\",\"사전예약 인원\"})"
+      },
+      {
+        "cell": "A2",
+        "formula": "=ARRAYFORMULA(IF($G$2=\"\",\"\",IFNA(UNIQUE(FILTER({TO_TEXT('스윔잇 수강자'!D2:D),'스윔잇 수강자'!C2:C,IF('스윔잇 수강자'!D2:D<>\"\",VALUE(RIGHT($G$2,2))&\"월 사전신청\",\"\"),'스윔잇 수강자'!O2:O,'스윔잇 수강자'!K2:K},TRIM('스윔잇 수강자'!P2:P)=\"사전예약\",IFERROR(TEXT(IF(IS"
+      }
+    ]
+  },
+  {
+    "tab": "코치용 명단",
+    "header": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "날짜",
+      "타임",
+      "클래스"
+    ],
+    "formulaCells": 27,
+    "functions": [
+      [
+        "TRIM",
+        12
+      ],
+      [
+        "INT",
+        4
+      ],
+      [
+        "REGEXREPLACE",
+        4
+      ],
+      [
+        "IFERROR",
+        2
+      ],
+      [
+        "FILTER",
+        2
+      ],
+      [
+        "REGEXMATCH",
+        2
+      ],
+      [
+        "IF",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A2",
+        "formula": "={\n\"성함\",\"성별\",\"수영경력\",\"통증부위\",\"해결문제\";\n{\n  IFERROR(\n    FILTER(\n      {\n        '스윔잇 수강자 운영'!C2:C,\n        '스윔잇 수강자 운영'!F2:F,\n        '스윔잇 수강자 운영'!H2:H,\n        '스윔잇 수강자 운영'!I2:I,\n        '스윔잇 수강자 운영'!J2:J\n      },\n      INT"
+      }
+    ]
+  },
+  {
+    "tab": "스윔잇 vip",
+    "header": [
+      "접수일시",
+      "이름",
+      "전화번호",
+      "이메일",
+      "성별",
+      "거주지역",
+      "수영경력",
+      "통증부위",
+      "해결문제",
+      "클래스",
+      "회차",
+      "레인",
+      "날짜",
+      "특강지역",
+      "실제 클래스",
+      "기수",
+      "예약상태",
+      "확정예약상태",
+      "입금상태",
+      "마지막알림"
+    ],
+    "formulaCells": 1,
+    "functions": [
+      [
+        "ARRAYFORMULA",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "Q2",
+        "formula": "=ARRAYFORMULA('스윔잇 수강자'!O2:O)"
+      }
+    ]
+  },
+  {
+    "tab": "서울 송파 · 헬스보이짐 확정 수강자",
+    "header": [
+      "",
+      "",
+      "",
+      "",
+      "조회 수업일",
+      "2026-12-19",
+      "평영",
+      "접영",
+      "자유형",
+      "진단",
+      "스타트"
+    ],
+    "formulaCells": 67,
+    "functions": [
+      [
+        "IF",
+        8
+      ],
+      [
+        "INT",
+        7
+      ],
+      [
+        "TRIM",
+        7
+      ],
+      [
+        "IFERROR",
+        6
+      ],
+      [
+        "ISNUMBER",
+        6
+      ],
+      [
+        "DATEVALUE",
+        6
+      ],
+      [
+        "COUNTIF",
+        5
+      ],
+      [
+        "CHOOSECOLS",
+        5
+      ],
+      [
+        "HSTACK",
+        4
+      ],
+      [
+        "TEXT",
+        4
+      ],
+      [
+        "VSTACK",
+        2
+      ],
+      [
+        "CHAR",
+        2
+      ],
+      [
+        "ARRAYFORMULA",
+        1
+      ],
+      [
+        "LET",
+        1
+      ],
+      [
+        "SORT",
+        1
+      ],
+      [
+        "IFNA",
+        1
+      ],
+      [
+        "FILTER",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "G2",
+        "formula": "=COUNTIF($E$4:$E,\"*\"&G$1&\"*\")"
+      },
+      {
+        "cell": "H2",
+        "formula": "=COUNTIF($E$4:$E,\"*\"&H$1&\"*\")"
+      },
+      {
+        "cell": "I2",
+        "formula": "=COUNTIF($E$4:$E,\"*\"&I$1&\"*\")"
+      },
+      {
+        "cell": "J2",
+        "formula": "=COUNTIF($E$4:$E,\"*\"&J$1&\"*\")"
+      },
+      {
+        "cell": "K2",
+        "formula": "=COUNTIF($E$4:$E,\"*\"&K$1&\"*\")"
+      },
+      {
+        "cell": "A3",
+        "formula": "=ARRAYFORMULA(LET(data,VSTACK(HSTACK(TO_TEXT('스윔잇 수강자 운영'!D2:D),'스윔잇 수강자 운영'!C2:C,IF(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0)=0,\"\",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER"
+      }
+    ]
+  },
+  {
+    "tab": "서울 송파 · 헬스보이짐 예약확정알림톡",
+    "header": [
+      "메시지 수신 휴대폰 번호",
+      "#{고객명}",
+      "#{특강일}",
+      "#{장소}",
+      "#{클래스명}",
+      "#{타임}"
+    ],
+    "formulaCells": 61,
+    "functions": [
+      [
+        "IF",
+        8
+      ],
+      [
+        "TRIM",
+        7
+      ],
+      [
+        "IFERROR",
+        6
+      ],
+      [
+        "ISNUMBER",
+        6
+      ],
+      [
+        "INT",
+        6
+      ],
+      [
+        "DATEVALUE",
+        6
+      ],
+      [
+        "CHOOSECOLS",
+        5
+      ],
+      [
+        "HSTACK",
+        4
+      ],
+      [
+        "TEXT",
+        4
+      ],
+      [
+        "VSTACK",
+        2
+      ],
+      [
+        "CHAR",
+        2
+      ],
+      [
+        "ARRAYFORMULA",
+        1
+      ],
+      [
+        "LET",
+        1
+      ],
+      [
+        "SORT",
+        1
+      ],
+      [
+        "IFNA",
+        1
+      ],
+      [
+        "FILTER",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A1",
+        "formula": "=ARRAYFORMULA(LET(data,VSTACK(HSTACK(TO_TEXT('스윔잇 수강자 운영'!D2:D),'스윔잇 수강자 운영'!C2:C,IF(IFERROR(IF(ISNUMBER('스윔잇 수강자 운영'!N2:N),INT('스윔잇 수강자 운영'!N2:N),DATEVALUE('스윔잇 수강자 운영'!N2:N)),0)=0,\"\",CHAR(8203)&TEXT(IFERROR(IF(ISNUMBER"
+      }
+    ]
+  },
+  {
+    "tab": "부산 조이풀 확정 수강자",
+    "header": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "2026-12-06",
+      "",
+      "접영",
+      "자유형",
+      "평영"
+    ],
+    "formulaCells": 25,
+    "functions": [
+      [
+        "TRIM",
+        6
+      ],
+      [
+        "INT",
+        4
+      ],
+      [
+        "COUNTIF",
+        3
+      ],
+      [
+        "IFERROR",
+        2
+      ],
+      [
+        "FILTER",
+        2
+      ],
+      [
+        "ARRAYFORMULA",
+        2
+      ],
+      [
+        "IF",
+        2
+      ],
+      [
+        "CHAR",
+        2
+      ],
+      [
+        "TEXT",
+        2
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "H2",
+        "formula": "=COUNTIF($E:$E,\"*\"&H$1&\"*\")"
+      },
+      {
+        "cell": "I2",
+        "formula": "=COUNTIF($E:$E,\"*\"&I$1&\"*\")"
+      },
+      {
+        "cell": "J2",
+        "formula": "=COUNTIF($E:$E,\"*\"&J$1&\"*\")"
+      },
+      {
+        "cell": "A3",
+        "formula": "={\n\"메시지 수신 휴대폰 번호\",\"#{고객명}\",\"#{특강일}\",\"#{장소}\",\"#{클래스명}\",\"#{타임}\";\n{\n  IFERROR(\n    FILTER(\n      {\n        '스윔잇 수강자 운영'!D2:D,\n        '스윔잇 수강자 운영'!C2:C,\n        ARRAYFORMULA(\n          IF(\n            '스윔잇 수강자 운영'!N2:N=\"\","
+      }
+    ]
+  },
+  {
+    "tab": "부산 조이풀 예약확정알림톡발송",
+    "header": [
+      "메시지 수신 휴대폰 번호",
+      "#{고객명}",
+      "#{특강일}",
+      "#{장소}",
+      "#{클래스명}",
+      "#{타임}"
+    ],
+    "formulaCells": 40,
+    "functions": [
+      [
+        "TRIM",
+        8
+      ],
+      [
+        "VSTACK",
+        6
+      ],
+      [
+        "HSTACK",
+        4
+      ],
+      [
+        "ARRAYFORMULA",
+        4
+      ],
+      [
+        "IF",
+        4
+      ],
+      [
+        "CHAR",
+        2
+      ],
+      [
+        "YEAR",
+        2
+      ],
+      [
+        "MONTH",
+        2
+      ],
+      [
+        "DAY",
+        2
+      ],
+      [
+        "TEXT",
+        2
+      ],
+      [
+        "IFERROR",
+        1
+      ],
+      [
+        "CHOOSECOLS",
+        1
+      ],
+      [
+        "SORT",
+        1
+      ],
+      [
+        "FILTER",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A1",
+        "formula": "=VSTACK(\n  HSTACK(\n    \"메시지 수신 휴대폰 번호\",\n    \"#{고객명}\",\n    \"#{특강일}\",\n    \"#{장소}\",\n    \"#{클래스명}\",\n    \"#{타임}\"\n  ),\n  IFERROR(\n    CHOOSECOLS(\n      SORT(\n        FILTER(\n          VSTACK(\n            HSTACK(\n              "
+      }
+    ]
+  },
+  {
+    "tab": "목동 특강 예약확정알림톡발송",
+    "header": [
+      "메시지 수신 휴대폰 번호",
+      "#{고객명}",
+      "#{특강일}",
+      "#{장소}",
+      "#{클래스명}",
+      "#{타임}"
+    ],
+    "formulaCells": 40,
+    "functions": [
+      [
+        "TRIM",
+        8
+      ],
+      [
+        "VSTACK",
+        6
+      ],
+      [
+        "HSTACK",
+        4
+      ],
+      [
+        "ARRAYFORMULA",
+        4
+      ],
+      [
+        "IF",
+        4
+      ],
+      [
+        "CHAR",
+        2
+      ],
+      [
+        "YEAR",
+        2
+      ],
+      [
+        "MONTH",
+        2
+      ],
+      [
+        "DAY",
+        2
+      ],
+      [
+        "TEXT",
+        2
+      ],
+      [
+        "IFERROR",
+        1
+      ],
+      [
+        "CHOOSECOLS",
+        1
+      ],
+      [
+        "SORT",
+        1
+      ],
+      [
+        "FILTER",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A1",
+        "formula": "=VSTACK(\n  HSTACK(\n    \"메시지 수신 휴대폰 번호\",\n    \"#{고객명}\",\n    \"#{특강일}\",\n    \"#{장소}\",\n    \"#{클래스명}\",\n    \"#{타임}\"\n  ),\n  IFERROR(\n    CHOOSECOLS(\n      SORT(\n        FILTER(\n          VSTACK(\n            HSTACK(\n              "
+      }
+    ]
+  },
+  {
+    "tab": "목동 예약대기",
+    "header": [
+      "메시지 수신 휴대폰 번호",
+      "#{고객명}",
+      "#{날짜}",
+      "#{장소}",
+      "#{클래스명}",
+      "#{타임}",
+      "2026-09-20",
+      "평영 A (초급)",
+      "접영 A (초급)",
+      "자유형 A (초급)",
+      "접영 B (중급)",
+      "자유형 B (중급)"
+    ],
+    "formulaCells": 20,
+    "functions": [
+      [
+        "ARRAYFORMULA",
+        5
+      ],
+      [
+        "COUNTIF",
+        5
+      ],
+      [
+        "TRIM",
+        4
+      ],
+      [
+        "INT",
+        2
+      ],
+      [
+        "IFERROR",
+        1
+      ],
+      [
+        "FILTER",
+        1
+      ],
+      [
+        "NOT",
+        1
+      ],
+      [
+        "REGEXMATCH",
+        1
+      ]
+    ],
+    "samples": [
+      {
+        "cell": "A2",
+        "formula": "=IFERROR(\n  FILTER(\n    {\n      '스윔잇 수강자 운영'!D2:D,\n      '스윔잇 수강자 운영'!C2:C,\n      '스윔잇 수강자 운영'!N2:N,\n      '스윔잇 수강자 운영'!O2:O,'스윔잇 수강자 운영'!P2:P,'스윔잇 수강자 운영'!L2:L\n    },\n    ARRAYFORMULA(TRIM('스윔잇 수강자 운영'!R2:R))=\"예약대기\",\n  "
+      },
+      {
+        "cell": "H2",
+        "formula": "=COUNTIF($E:$E, H$1)"
+      },
+      {
+        "cell": "I2",
+        "formula": "=COUNTIF($E:$E, I$1)"
+      },
+      {
+        "cell": "J2",
+        "formula": "=COUNTIF($E:$E, J$1)"
+      },
+      {
+        "cell": "K2",
+        "formula": "=COUNTIF($E:$E, K$1)"
+      },
+      {
+        "cell": "L2",
+        "formula": "=COUNTIF($E:$E, L$1)"
+      }
+    ]
+  }
+]

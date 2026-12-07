@@ -22,7 +22,9 @@ export const OPS_SHEETS = {
 
 export type OpsSection =
   | "profit"
+  | "sales"
   | "students"
+  | "confirmed"
   | "advance"
   | "coach"
   | "alimtalk"

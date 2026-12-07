@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 
 type Section =
   | "profit"
+  | "sales"
   | "students"
+  | "confirmed"
   | "advance"
   | "coach"
   | "alimtalk";
@@ -24,14 +26,22 @@ type Meta = {
 };
 
 const SECTIONS: { id: Section; label: string }[] = [
-  { id: "profit", label: "손익관리" },
-  { id: "students", label: "수강자" },
+  { id: "profit", label: "손익·매출" },
+  { id: "sales", label: "기간 매출" },
+  { id: "students", label: "수강자 운영" },
+  { id: "confirmed", label: "확정 수강자" },
   { id: "advance", label: "사전예약" },
-  { id: "coach", label: "코치용" },
-  { id: "alimtalk", label: "알림톡 명단" },
+  { id: "coach", label: "코치용 명단" },
+  { id: "alimtalk", label: "알림톡" },
 ];
 
 export default function OpsAdminPage() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [email, setEmail] = useState("");
+
   const [ready, setReady] = useState(false);
   const [section, setSection] = useState<Section>("profit");
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -39,19 +49,22 @@ export default function OpsAdminPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [statusBusy, setStatusBusy] = useState(false);
 
   const [center, setCenter] = useState("");
   const [month, setMonth] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [date, setDate] = useState("");
   const [program, setProgram] = useState("all");
   const [stroke, setStroke] = useState("");
   const [session, setSession] = useState("");
+  const [className, setClassName] = useState("");
   const [reservationStatus, setReservationStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [q, setQ] = useState("");
   const [coach, setCoach] = useState("");
-  const [alimtalkSheet, setAlimtalkSheet] = useState("");
+  const [alimtalkKind, setAlimtalkKind] = useState("confirm");
   const [includeCenterTotal, setIncludeCenterTotal] = useState(false);
 
   const filters = useMemo(
@@ -60,14 +73,16 @@ export default function OpsAdminPage() {
       month: month || undefined,
       dateFrom: dateFrom || undefined,
       dateTo: dateTo || undefined,
+      date: date || undefined,
       program: program || undefined,
       stroke: stroke || undefined,
       session: session || undefined,
+      className: className || undefined,
       reservationStatus: reservationStatus || undefined,
       paymentStatus: paymentStatus || undefined,
       q: q || undefined,
       coach: coach || undefined,
-      alimtalkSheet: alimtalkSheet || undefined,
+      alimtalkKind: alimtalkKind || undefined,
       includeCenterTotal,
     }),
     [
@@ -75,17 +90,31 @@ export default function OpsAdminPage() {
       month,
       dateFrom,
       dateTo,
+      date,
       program,
       stroke,
       session,
+      className,
       reservationStatus,
       paymentStatus,
       q,
       coach,
-      alimtalkSheet,
+      alimtalkKind,
       includeCenterTotal,
     ],
   );
+
+  const checkSession = useCallback(async () => {
+    const res = await fetch("/api/ops/session");
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      setLoggedIn(true);
+      setEmail(data?.email || "");
+      return true;
+    }
+    setLoggedIn(false);
+    return false;
+  }, []);
 
   const loadMeta = useCallback(async (force = false) => {
     const res = await fetch(
@@ -143,20 +172,55 @@ export default function OpsAdminPage() {
   useEffect(() => {
     void (async () => {
       try {
-        console.log("[운영관리UI] 비밀번호 없이 바로 시작");
+        const ok = await checkSession();
+        setAuthChecked(true);
+        if (!ok) return;
         await loadMeta();
         setReady(true);
       } catch (e: any) {
         setError(e?.message || "초기 로드 실패");
+        setAuthChecked(true);
         setReady(true);
       }
     })();
-  }, [loadMeta]);
+  }, [checkSession, loadMeta]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !loggedIn) return;
     void loadSection(false);
-  }, [ready, section]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, loggedIn, section]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const login = async () => {
+    setLoginError("");
+    try {
+      console.log("[운영관리UI] 로그인 시도");
+      const res = await fetch("/api/ops/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setLoginError(data?.error || "로그인 실패");
+        return;
+      }
+      setEmail(data.email || "");
+      setLoggedIn(true);
+      setPassword("");
+      await loadMeta();
+      setReady(true);
+    } catch (e: any) {
+      setLoginError(e?.message || "로그인 오류");
+    }
+  };
+
+  const logout = async () => {
+    await fetch("/api/ops/session", { method: "DELETE" });
+    setLoggedIn(false);
+    setReady(false);
+    setResult(null);
+    setMeta(null);
+  };
 
   const download = async (format: "csv" | "xlsx") => {
     setError("");
@@ -199,28 +263,166 @@ export default function OpsAdminPage() {
     }
   };
 
-  const alimtalkOptions = useMemo(() => {
-    if (!meta?.centerSheets) return [] as string[];
-    if (center) {
-      const hit = meta.centerSheets.find(
-        (c) =>
-          c.label === center ||
-          c.label.includes(center) ||
-          center.includes(c.label),
-      );
-      return hit?.alimtalkSheets || [];
+  const updateStatus = async (
+    orderNumber: string,
+    patch: Record<string, string>,
+  ) => {
+    setStatusBusy(true);
+    setError("");
+    try {
+      console.log("[운영관리UI] 상태 변경", { orderNumber, patch });
+      const res = await fetch("/api/ops/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderNumber, patch }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "상태 변경 실패");
+        return;
+      }
+      await loadSection(true);
+    } catch (e: any) {
+      setError(e?.message || "상태 변경 오류");
+    } finally {
+      setStatusBusy(false);
     }
-    return meta.centerSheets.flatMap((c) => c.alimtalkSheets);
-  }, [meta, center]);
+  };
+
+  const updateFreeInvite = async (row: any) => {
+    const free = window.prompt(
+      `${row.center} / ${row.program} / ${row.dateLabel}\n무료초대 인원`,
+      String(row.freeInvites ?? 0),
+    );
+    if (free == null) return;
+    setStatusBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/ops/free-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: row.date,
+          center: row.center,
+          program: row.program,
+          freeInvites: Number(free),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "무료초대 저장 실패");
+        return;
+      }
+      await loadSection(true);
+    } catch (e: any) {
+      setError(e?.message || "무료초대 오류");
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const dryRunSend = async () => {
+    if (!rows.length) return;
+    const indexes =
+      selected.size > 0 ? [...selected].sort((a, b) => a - b) : rows.map((_, i) => i);
+    const items = indexes.map((i) => {
+      const r = rows[i] as any;
+      return {
+        orderNumber: r.orderNumber || r.신청번호,
+        phone: r.phone || r.휴대폰,
+        name: r.name || r.고객명,
+        date: r.date || "",
+        dateLabel: r.dateLabel || r.특강일 || r.날짜,
+        center: r.center || r.장소,
+        className: r.className || r.클래스명,
+        session: r.session || r.타임,
+      };
+    });
+    setStatusBusy(true);
+    setError("");
+    try {
+      console.log("[운영관리UI] 알림톡 dry-run", { count: items.length });
+      const res = await fetch("/api/ops/alimtalk/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: alimtalkKind === "waitlist" ? "waitlist" : "confirm",
+          live: false,
+          items,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "발송 검증 실패");
+        return;
+      }
+      alert(
+        `${data.message}\n성공 ${data.successCount} / 실패 ${data.failCount}\n(실제 고객에게 보내지 않음)`,
+      );
+    } catch (e: any) {
+      setError(e?.message || "발송 검증 오류");
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const goConfirmedFromProfit = () => {
+    if (!center) {
+      setError("센터를 먼저 선택해 주세요.");
+      return;
+    }
+    setSection("confirmed");
+  };
 
   const columns: string[] = result?.columns || [];
   const labels: Record<string, string> = result?.columnLabels || {};
   const rows: Record<string, unknown>[] = result?.rows || [];
 
+  if (!authChecked) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-gray-600">
+        운영 관리 확인 중…
+      </main>
+    );
+  }
+
+  if (!loggedIn) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-16">
+        <Link href="/" className="text-sm text-blue-700 underline">
+          ← 스윔잇 홈
+        </Link>
+        <h1 className="mt-4 text-xl font-bold">스윔잇 운영 관리 로그인</h1>
+        <p className="mt-2 text-sm text-gray-600">
+          관리자 비밀번호가 필요합니다. 고객 명단·손익은 로그인 후에만 볼 수
+          있습니다.
+        </p>
+        <label className="mt-6 block text-sm">
+          비밀번호
+          <input
+            type="password"
+            className="mt-1 w-full rounded border px-3 py-2"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void login();
+            }}
+          />
+        </label>
+        {loginError ? (
+          <p className="mt-2 text-sm text-red-700">{loginError}</p>
+        ) : null}
+        <Button type="button" className="mt-4 w-full" onClick={() => void login()}>
+          로그인
+        </Button>
+      </main>
+    );
+  }
+
   if (!ready) {
     return (
       <main className="mx-auto max-w-lg px-4 py-16 text-sm text-gray-600">
-        운영 관리 불러오는 중…
+        운영 데이터 불러오는 중…
       </main>
     );
   }
@@ -234,7 +436,7 @@ export default function OpsAdminPage() {
           </Link>
           <h1 className="mt-2 text-xl font-bold">스윔잇 운영 관리</h1>
           <p className="text-xs text-gray-500">
-            로그인 없이 바로 사용 · 원본 시트는 읽기만 합니다
+            시트 수식과 같은 규칙으로 명단·손익을 계산합니다 · {email}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -245,6 +447,9 @@ export default function OpsAdminPage() {
             onClick={() => void loadSection(true)}
           >
             새로고침
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void logout()}>
+            로그아웃
           </Button>
         </div>
       </div>
@@ -315,7 +520,22 @@ export default function OpsAdminPage() {
             onChange={(e) => setDateTo(e.target.value)}
           />
         </label>
-        {(section === "profit" || section === "students") && (
+        {(section === "confirmed" ||
+          section === "coach" ||
+          section === "alimtalk") && (
+          <label className="text-xs">
+            수업일(단일)
+            <input
+              type="date"
+              className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+        )}
+        {(section === "profit" ||
+          section === "sales" ||
+          section === "students") && (
           <label className="text-xs">
             프로그램
             <select
@@ -334,11 +554,12 @@ export default function OpsAdminPage() {
           </label>
         )}
         {(section === "students" ||
+          section === "confirmed" ||
           section === "advance" ||
           section === "coach") && (
           <>
             <label className="text-xs">
-              영법
+              영법/클래스
               <input
                 className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
                 value={stroke}
@@ -357,25 +578,45 @@ export default function OpsAdminPage() {
             </label>
           </>
         )}
+        {section === "coach" && (
+          <label className="text-xs">
+            클래스명(코치용)
+            <input
+              className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder="시트 I2와 같은 클래스"
+            />
+          </label>
+        )}
         {section === "students" && (
           <>
             <label className="text-xs">
-              예약상태
-              <input
+              확정예약상태
+              <select
                 className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
                 value={reservationStatus}
                 onChange={(e) => setReservationStatus(e.target.value)}
-                placeholder="예: 예약확정"
-              />
+              >
+                <option value="">전체</option>
+                <option value="예약확정">예약확정</option>
+                <option value="예약대기">예약대기</option>
+                <option value="취소">취소</option>
+                <option value="이월">이월</option>
+              </select>
             </label>
             <label className="text-xs">
               입금상태
-              <input
+              <select
                 className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
                 value={paymentStatus}
                 onChange={(e) => setPaymentStatus(e.target.value)}
-                placeholder="예: 입금완료"
-              />
+              >
+                <option value="">전체</option>
+                <option value="입금완료">입금완료</option>
+                <option value="미입금">미입금</option>
+                <option value="환불완료">환불완료</option>
+              </select>
             </label>
           </>
         )}
@@ -392,23 +633,21 @@ export default function OpsAdminPage() {
         )}
         {section === "alimtalk" && (
           <label className="text-xs sm:col-span-2">
-            알림톡 시트
+            알림톡 종류
             <select
               className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
-              value={alimtalkSheet}
-              onChange={(e) => setAlimtalkSheet(e.target.value)}
+              value={alimtalkKind}
+              onChange={(e) => setAlimtalkKind(e.target.value)}
             >
-              <option value="">센터 기본 시트 / 선택</option>
-              {alimtalkOptions.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
+              <option value="confirm">예약확정 안내 대상</option>
+              <option value="waitlist">예약대기 안내 대상</option>
+              <option value="sent">이미 보낸 고객</option>
+              <option value="failed">발송 실패·오류</option>
             </select>
           </label>
         )}
         <label className="text-xs sm:col-span-2">
-          검색 (이름·전화 등)
+          검색 (이름·전화·신청번호)
           <input
             className="mt-1 w-full rounded border bg-white px-2 py-1.5 text-sm"
             value={q}
@@ -449,6 +688,27 @@ export default function OpsAdminPage() {
         >
           CSV 다운로드
         </Button>
+        {section === "profit" ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={goConfirmedFromProfit}
+          >
+            이 센터 확정 명단
+          </Button>
+        ) : null}
+        {section === "alimtalk" ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!rows.length || statusBusy}
+            onClick={() => void dryRunSend()}
+          >
+            발송 검증(dry-run)
+          </Button>
+        ) : null}
         <span className="text-xs text-gray-500">
           {selected.size > 0
             ? `선택 ${selected.size}행`
@@ -459,6 +719,7 @@ export default function OpsAdminPage() {
             ? ` · 불러온 시각 ${new Date(result.fetchedAt).toLocaleString("ko-KR")}`
             : ""}
           {result?.cached ? " · 캐시" : ""}
+          {statusBusy ? " · 처리 중…" : ""}
         </span>
       </div>
 
@@ -476,39 +737,82 @@ export default function OpsAdminPage() {
         </p>
       ) : null}
       {result?.summary?.basis ? (
-        <p className="mt-1 text-xs text-gray-600">합계 기준: {result.summary.basis}</p>
+        <p className="mt-1 text-xs text-gray-600">
+          합계 기준: {result.summary.basis}
+        </p>
       ) : null}
-      {section === "profit" && result?.summary ? (
+
+      {(section === "profit" || section === "sales") && result?.summary ? (
         <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          <div className="rounded border bg-white px-2 py-1">
-            매출합{" "}
-            <strong>{Number(result.summary.salesSum || 0).toLocaleString()}원</strong>
-          </div>
-          <div className="rounded border bg-white px-2 py-1">
-            비용합{" "}
-            <strong>{Number(result.summary.costSum || 0).toLocaleString()}원</strong>
-          </div>
-          <div className="rounded border bg-white px-2 py-1">
-            순이익합{" "}
-            <strong>
-              {Number(result.summary.profitSum || 0).toLocaleString()}원
-            </strong>
-          </div>
-          <div className="rounded border bg-white px-2 py-1">
-            행수 <strong>{result.summary.rowCount}</strong>
-          </div>
+          {section === "sales" ? (
+            <>
+              <div className="rounded border bg-white px-2 py-1">
+                특강 매출{" "}
+                <strong>
+                  {Number(result.summary.specialSales || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                진단 매출{" "}
+                <strong>
+                  {Number(result.summary.diagnosisSales || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                총매출{" "}
+                <strong>
+                  {Number(result.summary.totalSales || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                실구매 건수{" "}
+                <strong>{result.summary.paidEnrollmentCount}</strong>
+                <div className="text-[10px] text-gray-500">
+                  {result.summary.paidEnrollmentBasis}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rounded border bg-white px-2 py-1">
+                매출합{" "}
+                <strong>
+                  {Number(result.summary.salesSum || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                비용합{" "}
+                <strong>
+                  {Number(result.summary.costSum || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                순이익합{" "}
+                <strong>
+                  {Number(result.summary.profitSum || 0).toLocaleString()}원
+                </strong>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
+                행수 <strong>{result.summary.rowCount}</strong>
+              </div>
+            </>
+          )}
         </div>
       ) : null}
-      {section === "advance" && result?.summary?.byCenter ? (
+
+      {section === "advance" && result?.summary ? (
         <div className="mt-2 text-xs text-gray-700">
+          신청 건수 {result.summary.applicationCount ?? result.summary.rowCount}
+          건 · 고객 수 {result.summary.customerCount ?? "-"}명
+          <br />
           센터별:{" "}
-          {result.summary.byCenter
-            .map((x: any) => `${x.center} ${x.count}명`)
+          {(result.summary.byCenter || [])
+            .map((x: any) => `${x.center} ${x.count}건`)
             .join(" · ")}
           <br />
           영법별:{" "}
-          {result.summary.byStroke
-            ?.map((x: any) => `${x.stroke} ${x.count}명`)
+          {(result.summary.byStroke || [])
+            .map((x: any) => `${x.stroke} ${x.count}건`)
             .join(" · ")}
         </div>
       ) : null}
@@ -523,9 +827,7 @@ export default function OpsAdminPage() {
                 <th className="px-2 py-2">
                   <input
                     type="checkbox"
-                    checked={
-                      rows.length > 0 && selected.size === rows.length
-                    }
+                    checked={rows.length > 0 && selected.size === rows.length}
                     onChange={(e) => {
                       if (e.target.checked) {
                         setSelected(new Set(rows.map((_, i) => i)));
@@ -534,10 +836,18 @@ export default function OpsAdminPage() {
                   />
                 </th>
                 {columns.map((c) => (
-                  <th key={c} className="whitespace-nowrap px-2 py-2 font-semibold">
+                  <th
+                    key={c}
+                    className="whitespace-nowrap px-2 py-2 font-semibold"
+                  >
                     {labels[c] || c}
                   </th>
                 ))}
+                {section === "students" || section === "profit" ? (
+                  <th className="whitespace-nowrap px-2 py-2 font-semibold">
+                    작업
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -562,13 +872,68 @@ export default function OpsAdminPage() {
                       {String(row[c] ?? "")}
                     </td>
                   ))}
+                  {section === "students" ? (
+                    <td className="whitespace-nowrap px-2 py-1.5">
+                      <select
+                        className="rounded border px-1 py-0.5 text-xs"
+                        disabled={statusBusy || String(row.source) === "vip"}
+                        defaultValue=""
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          e.target.value = "";
+                          if (!v) return;
+                          const [field, value] = v.split(":");
+                          void updateStatus(String(row.orderNumber), {
+                            [field]: value,
+                          });
+                        }}
+                      >
+                        <option value="">상태 변경…</option>
+                        <option value="confirmedStatus:예약확정">
+                          확정→예약확정
+                        </option>
+                        <option value="confirmedStatus:예약대기">
+                          확정→예약대기
+                        </option>
+                        <option value="confirmedStatus:취소">확정→취소</option>
+                        <option value="confirmedStatus:이월">확정→이월</option>
+                        <option value="paymentStatus:입금완료">
+                          입금→입금완료
+                        </option>
+                        <option value="paymentStatus:미입금">입금→미입금</option>
+                        <option value="paymentStatus:환불완료">
+                          입금→환불완료
+                        </option>
+                      </select>
+                    </td>
+                  ) : null}
+                  {section === "profit" ? (
+                    <td className="whitespace-nowrap px-2 py-1.5">
+                      {row.rowType === "program" ? (
+                        <button
+                          type="button"
+                          className="text-xs text-blue-700 underline"
+                          disabled={statusBusy}
+                          onClick={() => void updateFreeInvite(row)}
+                        >
+                          무료초대
+                        </button>
+                      ) : (
+                        "-"
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
               {!rows.length ? (
                 <tr>
                   <td
                     className="px-3 py-6 text-center text-gray-500"
-                    colSpan={columns.length + 1}
+                    colSpan={
+                      columns.length +
+                      1 +
+                      (section === "students" || section === "profit" ? 1 : 0)
+                    }
                   >
                     조건에 맞는 데이터가 없습니다. 필터를 바꾼 뒤 「조회」를
                     눌러 주세요.
@@ -582,8 +947,7 @@ export default function OpsAdminPage() {
 
       {columns.length ? (
         <p className="mt-3 text-xs text-gray-500">
-          표시·다운로드 열:{" "}
-          {columns.map((c) => labels[c] || c).join(" · ")}
+          표시·다운로드 열: {columns.map((c) => labels[c] || c).join(" · ")}
         </p>
       ) : null}
     </main>

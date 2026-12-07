@@ -35,6 +35,18 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "alimtalk", label: "알림톡" },
 ];
 
+/** 오늘(Asia/Seoul) 기준 YYYY-MM */
+function currentSeoulMonth() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value || "2026";
+  const m = parts.find((p) => p.type === "month")?.value || "01";
+  return `${y}-${m}`;
+}
+
 export default function OpsAdminPage() {
   const [ready, setReady] = useState(false);
   const [section, setSection] = useState<Section>("profit");
@@ -46,7 +58,7 @@ export default function OpsAdminPage() {
   const [statusBusy, setStatusBusy] = useState(false);
 
   const [center, setCenter] = useState("");
-  const [month, setMonth] = useState("");
+  const [month, setMonth] = useState(currentSeoulMonth);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [date, setDate] = useState("");
@@ -398,11 +410,16 @@ export default function OpsAdminPage() {
             onChange={(e) => setMonth(e.target.value)}
           >
             <option value="">전체</option>
-            {(meta?.months || []).map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
+            {Array.from(
+              new Set([month, ...(meta?.months || [])].filter(Boolean)),
+            )
+              .sort()
+              .reverse()
+              .map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
           </select>
         </label>
         <label className="text-xs">

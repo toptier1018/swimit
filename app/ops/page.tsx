@@ -32,11 +32,7 @@ const SECTIONS: { id: Section; label: string }[] = [
 ];
 
 export default function OpsAdminPage() {
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authedEmail, setAuthedEmail] = useState<string | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
-
+  const [ready, setReady] = useState(false);
   const [section, setSection] = useState<Section>("profit");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [result, setResult] = useState<any>(null);
@@ -90,18 +86,6 @@ export default function OpsAdminPage() {
       includeCenterTotal,
     ],
   );
-
-  const refreshSession = useCallback(async () => {
-    const res = await fetch("/api/ops/session");
-    const data = await res.json().catch(() => null);
-    if (res.ok && data?.success) {
-      setAuthedEmail(data.email);
-      setAuthError("");
-      return true;
-    }
-    setAuthedEmail(null);
-    return false;
-  }, []);
 
   const loadMeta = useCallback(async (force = false) => {
     const res = await fetch(
@@ -158,54 +142,21 @@ export default function OpsAdminPage() {
 
   useEffect(() => {
     void (async () => {
-      const ok = await refreshSession();
-      if (!ok) return;
       try {
+        console.log("[운영관리UI] 비밀번호 없이 바로 시작");
         await loadMeta();
+        setReady(true);
       } catch (e: any) {
         setError(e?.message || "초기 로드 실패");
+        setReady(true);
       }
     })();
-  }, [loadMeta, refreshSession]);
+  }, [loadMeta]);
 
   useEffect(() => {
-    if (!authedEmail) return;
+    if (!ready) return;
     void loadSection(false);
-  }, [authedEmail, section]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const loginWithPassword = async () => {
-    setAuthError("");
-    setLoggingIn(true);
-    try {
-      console.log("[운영관리UI] 비밀번호 로그인");
-      const sessionRes = await fetch("/api/ops/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      const sessionData = await sessionRes.json().catch(() => null);
-      if (!sessionRes.ok || !sessionData?.success) {
-        setAuthError(sessionData?.error || "로그인 실패");
-        return;
-      }
-      setAuthedEmail(sessionData.email);
-      setPassword("");
-      try {
-        await loadMeta(true);
-      } catch (e: any) {
-        setError(e?.message || "시트 연결 실패");
-      }
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
-  const logout = async () => {
-    await fetch("/api/ops/session", { method: "DELETE" });
-    setAuthedEmail(null);
-    setResult(null);
-    setMeta(null);
-  };
+  }, [ready, section]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = async (format: "csv" | "xlsx") => {
     setError("");
@@ -262,52 +213,28 @@ export default function OpsAdminPage() {
     return meta.centerSheets.flatMap((c) => c.alimtalkSheets);
   }, [meta, center]);
 
-  if (!authedEmail) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-12">
-        <Link href="/" className="text-sm text-blue-700 underline">
-          ← 스윔잇 홈
-        </Link>
-        <h1 className="mt-4 text-xl font-bold">스윔잇 운영 관리</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          관리자 비밀번호만 입력하면 됩니다. 이메일 인증은 없습니다.
-        </p>
-        <div className="mt-6 space-y-3">
-          <input
-            type="password"
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            placeholder="관리자 비밀번호"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void loginWithPassword();
-            }}
-          />
-          <Button
-            type="button"
-            className="w-full"
-            disabled={loggingIn || !password}
-            onClick={() => void loginWithPassword()}
-          >
-            {loggingIn ? "로그인 중…" : "로그인"}
-          </Button>
-          {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
-        </div>
-      </main>
-    );
-  }
-
   const columns: string[] = result?.columns || [];
   const labels: Record<string, string> = result?.columnLabels || {};
   const rows: Record<string, unknown>[] = result?.rows || [];
+
+  if (!ready) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-gray-600">
+        운영 관리 불러오는 중…
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-3 py-6 sm:px-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">스윔잇 운영 관리</h1>
+          <Link href="/" className="text-sm text-blue-700 underline">
+            ← 스윔잇 홈
+          </Link>
+          <h1 className="mt-2 text-xl font-bold">스윔잇 운영 관리</h1>
           <p className="text-xs text-gray-500">
-            {authedEmail} · 원본 시트는 읽기만 합니다
+            로그인 없이 바로 사용 · 원본 시트는 읽기만 합니다
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -318,9 +245,6 @@ export default function OpsAdminPage() {
             onClick={() => void loadSection(true)}
           >
             새로고침
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => void logout()}>
-            로그아웃
           </Button>
         </div>
       </div>

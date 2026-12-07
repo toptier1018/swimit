@@ -13,16 +13,10 @@
 - ID: `1lAgHymKYUKOnxd4q4ZmhppfPVNFfDyt2_uc4bFYqsbI` (`GOOGLE_SHEETS_SPREADSHEET_ID`)
 - 인증: `GOOGLE_CLIENT_EMAIL` + `GOOGLE_PRIVATE_KEY` (서버 전용)
 
-## 관리자 로그인
+## 접근
 
-이메일 인증 없이 **비밀번호만** 사용합니다.
-
-- 비밀번호 환경변수: `OPS_ADMIN_PASSWORD`
-  - 없으면 `SYNC_SHEETS_SECRET` → `SHEET_AUTOMATION_SECRET` 순으로 사용
-- 로그인 후 httpOnly 세션 쿠키(12시간)
-- `/api/ops/query`, `/api/ops/download` 도 세션 검증
-
-로컬: `.env` / `.env.local`에 위 값 중 하나를 두고 개발 서버를 다시 시작하세요.
+로그인·비밀번호 없이 `/ops`로 바로 들어갑니다.
+링크를 아는 사람은 볼 수 있으니 주소 공유에만 주의하세요.
 
 ## 메뉴
 

@@ -774,6 +774,17 @@ export default function OpsAdminPage() {
                 </strong>
               </div>
               <div className="rounded border bg-white px-2 py-1">
+                실구매 인원합{" "}
+                <strong>
+                  {Number(result.summary.paidHeadcountSum || 0).toLocaleString()}
+                  명
+                </strong>
+                <div className="text-[10px] text-gray-500">
+                  {result.summary.paidHeadcountBasis ||
+                    "수강 건수(고유 고객 수 아님)"}
+                </div>
+              </div>
+              <div className="rounded border bg-white px-2 py-1">
                 행수 <strong>{result.summary.rowCount}</strong>
               </div>
             </>

@@ -539,10 +539,17 @@ export async function checkGoogleSheetDuplicateForSameClass(data: {
 
 type CountableKind = "confirmed" | "hold";
 
+function isPaymentCompleted(value: string): boolean {
+  const c = compactStatus(value);
+  return c === "입금완료" || c.includes("결제완료");
+}
+
 /**
  * 자리 카운트:
  * - R(확정예약상태)=예약확정 → 확정
+ * - S(입금상태)=입금완료 (사전예약 결제 후 운영 Q가 사전예약으로 남아도 포함) → 확정
  * - Q(예약상태)=결제대기|입금대기 이고 R이 만료/취소가 아니며 입금기한 전 → 홀드
+ * - Q=사전예약만(미결제)은 미포함
  * - T(마지막알림)는 안내톡용이므로 카운트에 사용하지 않음
  * - 수강자 시트의 결제대기도 홀드(운영에 아직 없는 신청번호만)
  */
@@ -607,6 +614,7 @@ export async function getOpsSheetEnrollmentCounts(): Promise<{
       const colGarden = findHeaderIndex(header, ["정원키"]);
       const colConfirmed = findHeaderIndex(header, ["확정예약상태"]);
       const colStatus = findHeaderIndex(header, ["예약상태"]);
+      const colPayment = findHeaderIndex(header, ["입금상태"]);
       const colDeadline = findHeaderIndex(header, ["입금기한"]);
       const colReceived = findHeaderIndex(header, ["접수일시"]);
       const colDate = findHeaderIndex(header, ["날짜"]);
@@ -632,6 +640,8 @@ export async function getOpsSheetEnrollmentCounts(): Promise<{
           colOrder >= 0 ? String(row[colOrder] ?? "").trim() : "";
         const confirmedRaw = String(row[colConfirmed] ?? "");
         const statusRaw = String(row[colStatus] ?? "");
+        const paymentRaw =
+          colPayment >= 0 ? String(row[colPayment] ?? "") : "";
         if (order) allOpsOrders.add(order);
 
         let kind: CountableKind | null = null;
@@ -644,14 +654,24 @@ export async function getOpsSheetEnrollmentCounts(): Promise<{
             confirmedStatus: confirmedRaw,
             reservationStatus: statusRaw,
           });
-        } else if (compactStatus(statusRaw) === "사전예약") {
-          // 사전예약(미결제)은 정원에 포함하지 않음 — 결제·확정 후에만 카운트
-          console.log("[운영시트카운트] 사전예약 미포함:", {
+        } else if (isReservationConfirmed(confirmedRaw)) {
+          // 사전예약 결제 후 운영 Q는 사전예약으로 남아도 R=예약확정이면 카운트
+          kind = "confirmed";
+        } else if (isPaymentCompleted(paymentRaw)) {
+          // R이 비어 있어도 S=입금완료면 자리 점유
+          kind = "confirmed";
+          console.log("[운영시트카운트] 입금완료로 확정 카운트:", {
             order,
             reservationStatus: statusRaw,
+            paymentStatus: paymentRaw,
           });
-        } else if (isReservationConfirmed(confirmedRaw)) {
-          kind = "confirmed";
+        } else if (compactStatus(statusRaw) === "사전예약") {
+          // 사전예약(미결제)은 정원에 포함하지 않음
+          console.log("[운영시트카운트] 사전예약 미결제 미포함:", {
+            order,
+            reservationStatus: statusRaw,
+            paymentStatus: paymentRaw,
+          });
         } else if (
           isPendingPaymentStatus(statusRaw) &&
           !isClosedOpsStatus(confirmedRaw)

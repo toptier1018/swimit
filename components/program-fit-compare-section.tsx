@@ -89,7 +89,6 @@ export function ProgramFitCompareSection({
             <li>· 한 가지 영법 집중 체화 훈련</li>
             <li>· 코치 직접 입수 및 단계별 드릴 지도</li>
             <li>· 저항을 줄이는 수영 감각과 반복 훈련</li>
-            <li>· 코치 1명당 최대 14명</li>
           </ul>
           <Button
             type="button"

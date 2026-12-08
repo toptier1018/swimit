@@ -1427,7 +1427,7 @@ export async function getClassEnrollmentCounts(classNames?: string[]) {
       for (const [key, value] of Object.entries(ops.counts)) {
         counts[key] = (counts[key] || 0) + (Number(value) || 0)
       }
-      console.log("[카운터] 운영 시트 예약확정+결제대기(기한내) 집계:", {
+      console.log("[카운터] 운영 시트 예약확정·입금완료+결제대기(기한내) 집계:", {
         confirmedRows: ops.confirmedRows,
         holdRows: ops.holdRows,
         keys: Object.keys(ops.counts).length,

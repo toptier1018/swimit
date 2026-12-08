@@ -124,7 +124,7 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
   badgeEn: "TRAINING",
   promoLabel: "사전예약",
   summary:
-    "한 가지 영법 집중 체화 훈련 · 코치 직접 입수 및 단계별 드릴 지도 · 저항을 줄이는 수영 감각과 반복 훈련 · 코치 1명당 최대 14명",
+    "한 가지 영법 집중 체화 훈련 · 코치 직접 입수 및 단계별 드릴 지도 · 저항을 줄이는 수영 감각과 반복 훈련",
   detail:
     "신청 영법의 기본 동작이 가능하고 반복 훈련에 참여할 수 있는 분. ※ 기존 특강 수강 여부와 관계없이 참여 가능합니다. ※ 개인별 자세 교정보다는 단계별 드릴과 반복 훈련을 중심으로 진행합니다. 매달 한 가지 영법을 집중적으로 훈련합니다. 예) 1월 자유형 · 2월 접영 · 3월 평영",
   classes: [
@@ -133,7 +133,7 @@ export const TRAINING_SPECIAL_FREESTYLE: SpecialClassInfo = {
       name: TRAINING_CLASS_NAME,
       icon: "🏊",
       flow: "단계별 드릴 → 장거리 연결 · 약 1,500m 목표",
-      short: "한 가지 영법 집중 체화 · 저항을 줄이는 반복 훈련 · 코치 1명당 최대 14명",
+      short: "한 가지 영법 집중 체화 · 저항을 줄이는 반복 훈련",
     },
   ],
 };

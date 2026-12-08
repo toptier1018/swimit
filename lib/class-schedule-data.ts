@@ -624,7 +624,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     spots: "영법 각 7명 · 훈련반 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
@@ -660,7 +660,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     spots: "영법 각 7명 · 훈련반 14명 (진단 미운영)",
     scheduleSummaryLines: [
       "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
-      "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 자유형",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE_SONGPA,
@@ -678,7 +678,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
@@ -698,7 +698,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
       "장거리 집중 자유형 14·평영·접영 각 7명 · 훈련반 14명 (진단 미운영)",
     scheduleSummaryLines: [
       "영법별 장거리 집중 특강 · 14:00~17:00 · 115,000원(사전예약 110,000원)",
-      "1부 저항제로 훈련반 · 14:00~16:00(2시간) · 50,000원(사전예약 45,000원) · 최대 14명 (자유형)",
+      "1부 저항제로 훈련반 · 14:00~16:00(2시간) · 50,000원(사전예약 45,000원) · 자유형",
     ],
     badge: "SPECIAL + 훈련반",
     specialClass: DONGTAN_JAN31_INTENSIVE,

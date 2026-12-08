@@ -628,9 +628,6 @@ const TrainingSpecialBlock = ({
       <p className="mt-0.5 text-xs leading-5 text-gray-600">
         코치 직접 입수 · 저항을 줄이는 반복 훈련
       </p>
-      <p className="mt-0.5 text-xs leading-5 text-gray-600">
-        코치 1명당 최대 {offer.capacity || TRAINING_CAPACITY}명
-      </p>
       {advanceReservation ? (
         <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-950">
           <strong className="font-bold">지금 결제 없이 등록</strong>
@@ -659,9 +656,7 @@ const TrainingSpecialBlock = ({
           <span className="text-sm font-extrabold text-blue-800">
             {displayPrice.toLocaleString()}원
           </span>
-          <span className="text-xs text-gray-500">
-            {offer.timeLabel} · 최대 {offer.capacity || TRAINING_CAPACITY}명
-          </span>
+          <span className="text-xs text-gray-500">{offer.timeLabel}</span>
           {openDiscount ? (
             <span className="w-full text-[11px] font-semibold text-blue-700">
               오픈 혜택 5,000원 할인 · {openDiscountUntil}
@@ -7883,9 +7878,7 @@ export default function SwimmingClassPage() {
                                       </div>
                                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-xs font-bold text-blue-700">
-                                          자유형 · 최대{" "}
-                                          {addon.capacity || TRAINING_CAPACITY}
-                                          명
+                                          자유형
                                         </span>
                                         <span
                                           className={getAvailabilityBadgeClassName(

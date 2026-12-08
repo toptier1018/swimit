@@ -216,6 +216,62 @@ export default function ThreeWeekApplyPage() {
                 }
               </p>
             ) : null}
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!.intro ? (
+              <p className="break-keep text-sm leading-6 text-gray-700">
+                {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!.intro}
+              </p>
+            ) : null}
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+              .repeatingBlocks?.length ? (
+              <div className="space-y-2">
+                {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                  .repeatingTitle ? (
+                  <p className="text-xs font-bold text-gray-800">
+                    {
+                      THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                        .repeatingTitle
+                    }
+                  </p>
+                ) : null}
+                {THREE_WEEK_CURRICULUM_BY_COACH[
+                  coach as ThreeWeekCoach
+                ]!.repeatingBlocks!.map((block) => (
+                  <div
+                    key={block.title}
+                    className="rounded-lg border border-white bg-white px-3 py-2.5"
+                  >
+                    <p className="break-keep text-sm font-semibold text-gray-950">
+                      {block.title}
+                    </p>
+                    <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
+                      {block.items.map((item) => (
+                        <li key={item}>· {item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+              .progressionNote ? (
+              <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-2.5">
+                {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                  .progressionNoteTitle ? (
+                  <p className="text-xs font-bold text-blue-800">
+                    {
+                      THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                        .progressionNoteTitle
+                    }
+                  </p>
+                ) : null}
+                <p className="mt-1 break-keep text-sm leading-6 text-gray-700">
+                  {
+                    THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                      .progressionNote
+                  }
+                </p>
+              </div>
+            ) : null}
             {THREE_WEEK_CURRICULUM_BY_COACH[
               coach as ThreeWeekCoach
             ]!.sessions.map((session) => (

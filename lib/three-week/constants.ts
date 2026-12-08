@@ -30,8 +30,19 @@ export type ThreeWeekCurriculumSession = {
   focus: string[];
 };
 
+export type ThreeWeekCurriculumBlock = {
+  title: string;
+  items: string[];
+};
+
 export type ThreeWeekCoachCurriculum = {
   programTitle?: string;
+  /** 주차제가 아닌 반복 커리큘럼 설명 */
+  intro?: string;
+  repeatingTitle?: string;
+  repeatingBlocks?: ThreeWeekCurriculumBlock[];
+  progressionNoteTitle?: string;
+  progressionNote?: string;
   sessions: ThreeWeekCurriculumSession[];
 };
 
@@ -39,6 +50,50 @@ export type ThreeWeekCoachCurriculum = {
 export const THREE_WEEK_CURRICULUM_BY_COACH: Partial<
   Record<ThreeWeekCoach, ThreeWeekCoachCurriculum>
 > = {
+  승기: {
+    programTitle: "발차기·호흡·팔동작을 연결하는 자유형 자세 교정",
+    intro:
+      "김승기 코치님의 수업은 주차마다 서로 다른 동작을 배우는 방식이 아닙니다. 매주 발차기부터 호흡, 팔동작까지 반복해서 연습하고, 익숙해진 동작은 시간을 줄여 다음 단계에 더 집중합니다.",
+    repeatingTitle: "매주 반복해서 배우는 내용",
+    repeatingBlocks: [
+      {
+        title: "1. 킥과 몸의 균형",
+        items: [
+          "자유형·배영·사이드 발차기 연습",
+          "짧은 구간 무호흡 자유형 발차기",
+          "발차기와 몸의 균형 점검",
+        ],
+      },
+      {
+        title: "2. 호흡 연결",
+        items: [
+          "사이드 발차기를 하며 호흡 연습",
+          "킥판 없이 자유형 발차기와 호흡 연결",
+        ],
+      },
+      {
+        title: "3. 물속 팔동작",
+        items: [
+          "다운 → 풀 → 푸쉬 → 리커버리 순서 연습",
+          "천천히 스트로크하며 물을 잡고 미는 감각 익히기",
+          "푸쉬 동작에서 손바닥으로 물을 밀어내는 자세 연습",
+        ],
+      },
+      {
+        title: "4. 자세 교정과 동작 연결",
+        items: [
+          "다운 동작과 하이엘보 자세 점검",
+          "지상 훈련과 코치의 동작 교정",
+          "팔을 잡아주며 리커버리 자세 교정",
+          "짧은 구간 자유형을 통해 배운 동작 연결하기",
+        ],
+      },
+    ],
+    progressionNoteTitle: "3주 동안의 진행 방식",
+    progressionNote:
+      "매주 같은 기본기를 반복하면서 수강생의 적응도에 맞춰 연습 시간과 난이도를 조정합니다. 기본 동작이 익숙해지면 발차기와 호흡 연습은 간결하게 진행하고, 팔동작과 전체 동작 연결에 더 많은 시간을 할애합니다.",
+    sessions: [],
+  },
   준희: {
     sessions: [
       {

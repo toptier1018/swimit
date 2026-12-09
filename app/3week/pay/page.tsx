@@ -62,7 +62,7 @@ function PayContent() {
         후에도 개설 확정 전까지는 「결제 완료 · 개설 대기」 상태입니다.
       </p>
       <ul className="mt-4 space-y-1.5 break-keep text-sm leading-6 text-gray-700">
-        <li>· 수강료 290,000원</li>
+        <li>· 수강료 290,000원 (회당 96,666원 3시간 기준)</li>
         <li>· 수업: 연속 3주 일요일 오후 2시~5시</li>
         <li>
           · 결제 마감일까지 결제자 5명이 모이지 않거나 개설이 불가능하면 전액

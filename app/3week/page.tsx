@@ -170,7 +170,8 @@ export default function ThreeWeekApplyPage() {
       </h1>
       <p className="mt-3 break-keep text-sm leading-6 text-gray-700">
         매주 일요일 오후 2시~5시, 연속 3주 · 수강료{" "}
-        {amount.toLocaleString()}원
+        {amount.toLocaleString()}원 (회당{" "}
+        {Math.floor(amount / 3).toLocaleString()}원 3시간 기준)
       </p>
       <p className="mt-2 break-keep rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-6 text-blue-950">
         지금은 <strong>무료 사전 신청</strong>만 받습니다. 신청만으로 수업이

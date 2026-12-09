@@ -22,7 +22,7 @@ function DoneContent() {
         무료 사전 신청이 접수되었습니다. 지금은 수업이 확정된 상태가 아닙니다.
       </p>
       <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-left text-sm leading-6 text-blue-950">
-        <p>· 수강료 290,000원 · 반당 최대 7명</p>
+        <p>· 수강료 290,000원 (회당 96,666원 3시간 기준) · 반당 최대 7명</p>
         {orderNumber ? (
           <p className="mt-1">· 신청번호: {orderNumber}</p>
         ) : null}

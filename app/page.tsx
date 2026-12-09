@@ -1427,15 +1427,29 @@ const getAvailableStrokesForClass = (classId: number) => {
   let time = "";
 
   for (const row of rows) {
-    session = row.session;
-    time = row.time;
+    // 진단 전용 회차(예: 「1부 진단」)는 영법 세션을 덮어쓰지 않음
+    // 동탄 12/27처럼 특강+진단이 나뉜 시간표에서
+    // 「1부 특강 자유형」이 「1부 진단 자유형」으로 바뀌는 것을 막는다
+    const diagnosisOnlySession =
+      /진단/.test(row.session) && !/특강/.test(row.session);
     for (const lane of row.lanes) {
       if (lane.closed || !lane.title) continue;
       const stroke = getStrokeFromTitle(lane.title);
       if (!stroke) continue;
       strokePrices[stroke] = lane.price;
+      if (!diagnosisOnlySession) {
+        session = row.session;
+        time = row.time;
+      }
     }
   }
+
+  console.log("[시간표] 영법 세션 해석:", {
+    classId,
+    session,
+    time,
+    strokes: Object.keys(strokePrices),
+  });
 
   return {
     session,
@@ -1639,6 +1653,12 @@ const migrateToStrokeClassKey = (key: string): string => {
   migrated = migrated.replace(/^\[샤크베이(\s+\d+\/\d+\])/, "[동탄$1");
   migrated = migrated.replace(/^\[올스위머(\s+\d+\/\d+\])/, "[대구$1");
   migrated = migrated.replace(/^\[헬스보이(\s+\d+\/\d+\])/, "[송파$1");
+
+  // 버그 잔재: 「1부 진단 자유형」처럼 진단 회차에 붙은 영법 키 → 특강 키로 복구
+  migrated = migrated.replace(
+    /^(\[[^\]]+\])\s+(\d+부)\s+진단\s+(자유형|평영|접영|스타트)$/,
+    "$1 $2 특강 $3",
+  );
 
   // 동탄 제로: 구 키(1부 저항제로) → 다른 지역과 동일한 1부 특강
   migrated = migrated.replace(
@@ -1878,20 +1898,19 @@ const INITIAL_ENROLLMENT: Record<string, number> = {
   ...(Object.fromEntries(
     Object.entries(TIMETABLE_BY_CLASS_ID).flatMap(([idStr, rows]) => {
       const classId = Number(idStr);
-      const strokes = new Set<StrokeType>();
-      rows.forEach((row) => {
+      // 회차마다 그 회차에 실제로 있는 영법만 키로 만든다
+      // (진단 회차에 자유형/평영/접영 가짜 키가 생기지 않게)
+      return rows.flatMap((row) => {
+        const rowStrokes = new Set<StrokeType>();
         row.lanes.forEach((lane) => {
           if (lane.closed || !lane.title) return;
           const stroke = getStrokeFromTitle(lane.title);
-          if (stroke) strokes.add(stroke);
+          if (stroke) rowStrokes.add(stroke);
         });
+        return STROKE_ORDER.filter((stroke) => rowStrokes.has(stroke)).map(
+          (stroke) => [makeClassKey(classId, row.session, stroke), 0],
+        );
       });
-      return rows.flatMap((row) =>
-        STROKE_ORDER.filter((stroke) => strokes.has(stroke)).map((stroke) => [
-          makeClassKey(classId, row.session, stroke),
-          0,
-        ]),
-      );
     }),
   ) as Record<string, number>),
   // 진단 프로그램은 영법이 없어 시간표 레인에서 자동 생성되지 않으므로 따로 추가

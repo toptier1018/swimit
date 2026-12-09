@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ThreeWeekCoachProfileCard } from "@/components/three-week/coach-profile-card";
 import {
+  THREE_WEEK_COACH_PROFILES,
   THREE_WEEK_CURRICULUM_BY_COACH,
   type ThreeWeekCoach,
 } from "@/lib/three-week/constants";
@@ -202,6 +204,13 @@ export default function ThreeWeekApplyPage() {
             </button>
           ))}
         </div>
+        {coach && THREE_WEEK_COACH_PROFILES[coach as ThreeWeekCoach] ? (
+          <ThreeWeekCoachProfileCard
+            key={coach}
+            profile={THREE_WEEK_COACH_PROFILES[coach as ThreeWeekCoach]}
+          />
+        ) : null}
+
         {coach && THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach] ? (
           <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5">
             <p className="text-sm font-bold text-gray-950">

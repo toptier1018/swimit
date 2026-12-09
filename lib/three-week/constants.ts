@@ -22,6 +22,137 @@ export const THREE_WEEK_COACHES = [
 
 export type ThreeWeekCoach = (typeof THREE_WEEK_COACHES)[number];
 
+/** 코치 소개 — /3week 코치 선택 시 표시. photoSrc에 이미지 경로를 넣으면 사진이 보입니다. */
+export type ThreeWeekCoachProfile = {
+  displayName: string;
+  /** 예: /coaches/seunggi.jpg — 파일이 없으면 사진 자리만 표시 */
+  photoSrc?: string;
+  summary: string[];
+  career?: string[];
+  credentials?: string[];
+  specialties: string[];
+  recommendedFor: string[];
+};
+
+export const THREE_WEEK_COACH_PROFILES: Record<
+  ThreeWeekCoach,
+  ThreeWeekCoachProfile
+> = {
+  승기: {
+    displayName: "스윔잇 승기 코치",
+    photoSrc: "/coaches/seunggi.jpg",
+    summary: ["수영 지도 24년차", "생활수영 전문 베테랑 코치"],
+    career: [
+      "2002년 종로 국민생활관 수영강사로 지도 시작",
+      "2006~2008 양천구 시설관리공단 신월문화센터 수영강사",
+      "2010~2011 강서구 시설관리공단 수영강사",
+      "2014~2015 양천구 시설관리공단 수영강사",
+      "2015~2025 신도림 생활관 수영강사",
+    ],
+    credentials: [
+      "상명대학교 체육학과 졸업",
+      "생활체육지도자 3급 수영",
+      "수상인명구조요원 · 수상인명구조강사",
+    ],
+    specialties: [
+      "성인 자유형 기본기 및 자세 교정",
+      "호흡·밸런스·스트로크 연결 교정",
+      "오랜 현장 경험을 바탕으로 한 생활수영 맞춤 지도",
+    ],
+    recommendedFor: [
+      "자유형 기본기를 다시 제대로 잡고 싶은 분",
+      "호흡과 팔 동작의 연결이 어려운 분",
+      "힘을 많이 쓰는데 앞으로 잘 나가지 않는 분",
+      "오랜 지도 경험을 가진 베테랑 코치에게 세밀하게 배우고 싶은 분",
+    ],
+  },
+  정민: {
+    displayName: "스윔잇 정민 코치",
+    photoSrc: "/coaches/jungmin.jpg",
+    summary: ["국가대표 출신 오픈워터 스페셜리스트", "전국체전 다수 메달리스트"],
+    career: [
+      "2019 광주 세계선수권 국가대표",
+      "2022 부다페스트 세계선수권 국가대표",
+      "2022 항저우 아시안게임 국가대표",
+      "2023 후쿠오카 세계선수권 국가대표",
+      "2023 수영 국가대표",
+    ],
+    specialties: ["자유형 중·고급 교정", "접영 기초 안정화 지도"],
+    recommendedFor: [
+      "장거리 자유형이 힘든 분",
+      "체력 분배·호흡 리듬이 안 맞는 분",
+      "물의 흐름을 타는 감각을 배우고 싶은 분",
+    ],
+  },
+  준희: {
+    displayName: "스윔잇 준희 코치",
+    photoSrc: "/coaches/junhee.jpg",
+    summary: [
+      "서울시 대표 접영·평영 단거리 선수",
+      "연세대학교 체육교육학과 졸업",
+    ],
+    career: [
+      "2010 용산초등학교 수영강사",
+      "2011 상경중학교 수영강사",
+      "2012 월드컵 스파랜드 수영장 수영강사",
+    ],
+    specialties: [
+      "평영 기초 안정화",
+      "평영 킥 타이밍 및 연결 동작 교정",
+      "초급자 눈높이 중심 평영 지도",
+    ],
+    recommendedFor: [
+      "평영 킥이 자꾸 가라앉는 분",
+      "타이밍이 맞지 않아 앞으로 안 나가는 분",
+      "평영을 처음부터 제대로 배우고 싶은 분",
+      "힘으로 차는 평영이 아닌, 흐름 있는 평영을 배우고 싶은 분",
+    ],
+  },
+  선웅: {
+    displayName: "스윔잇 선웅 코치",
+    photoSrc: "/coaches/sunwoong.jpg",
+    summary: [
+      "18년 이상 현장 베테랑 지도 강사",
+      "하남종합운동장 장기 근무",
+      "올림픽수영장, YMCA 등 다수 기관 지도",
+      "생활스포츠지도사 1급",
+    ],
+    specialties: ["접영 기초 안정화", "자유형 기본기 정립"],
+    recommendedFor: [
+      "기초부터 차근차근 배우고 싶은 분",
+      "자유형·평영 기본기가 흔들리는 분",
+      "물 적응이 아직 불안한 분",
+      "기초를 탄탄하게 만들고 싶은 분",
+    ],
+  },
+  승윤: {
+    displayName: "스윔잇 승윤 코치",
+    photoSrc: "/coaches/seungyun.jpg",
+    summary: [
+      "2016 국가대표 후보선수",
+      "2015 청소년대표 선수",
+      "대통령배 전국수영대회 접영 50m 우승",
+      "김천전국수영대회 접영 50m 우승 · 대회신기록",
+      "대통령배 전국수영대회 접영 50m · 100m 우승",
+      "전국소년체전 자유형 100m 2위 · 자유형 50m 3위",
+      "전문스포츠지도사 2급(수영) · 수상구조사 1급",
+    ],
+    specialties: [
+      "자유형 기본 자세 및 스트로크 교정",
+      "호흡과 스트로크 연결, 효율적인 추진력 만들기",
+      "접영 웨이브·킥·팔 동작의 타이밍 교정",
+      "선수 경험을 바탕으로 한 초급부터 중·상급까지 단계별 지도",
+    ],
+    recommendedFor: [
+      "자유형을 기초부터 제대로 다시 잡고 싶은 분",
+      "힘은 많이 쓰는데 자유형이 앞으로 잘 나가지 않는 분",
+      "자유형 호흡과 팔 동작의 연결이 어려운 분",
+      "접영 웨이브와 팔 동작이 따로 노는 분",
+      "더 적은 힘으로 효율적인 영법을 만들고 싶은 분",
+    ],
+  },
+};
+
 export type ThreeWeekCurriculumSession = {
   week: number;
   title: string;

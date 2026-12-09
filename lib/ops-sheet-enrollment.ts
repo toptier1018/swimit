@@ -118,9 +118,14 @@ function resolveRegionCode(
     return "청라";
   }
 
-  // 고유 장소 키워드 (짧은 지역명보다 우선)
+  // 고유 장소 키워드 → 사이트 enrollment 지역코드와 반드시 일치
+  // (정원키/표시는 「샤크베이」여도 사이트 키는 [동탄 M/D])
   if (t.includes("헬스보이") || t.includes("송파")) return "송파";
-  if (t.includes("샤크베이")) return "샤크베이";
+  if (t.includes("샤크베이")) return "동탄";
+  if (t.includes("올스위머")) return "대구";
+  if (t.includes("와이키키")) return "강남";
+  if (t.includes("힐스테이트") || t.includes("북한산")) return "은평";
+  if (t.includes("조이풀") || t.includes("조이 풀")) return "부산";
 
   const ordered = [
     "강남",

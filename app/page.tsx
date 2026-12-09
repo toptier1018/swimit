@@ -1635,6 +1635,11 @@ const migrateToStrokeClassKey = (key: string): string => {
   const merged = ENROLLMENT_MERGE_TO[key] ?? key;
   let migrated = migrateLegacyClassKey(merged);
 
+  // 장소명 키 → 사이트 locationCode 키로 정규화 (카운트 누락 방지)
+  migrated = migrated.replace(/^\[샤크베이(\s+\d+\/\d+\])/, "[동탄$1");
+  migrated = migrated.replace(/^\[올스위머(\s+\d+\/\d+\])/, "[대구$1");
+  migrated = migrated.replace(/^\[헬스보이(\s+\d+\/\d+\])/, "[송파$1");
+
   // 동탄 제로: 구 키(1부 저항제로) → 다른 지역과 동일한 1부 특강
   migrated = migrated.replace(
     /^(\[[^\]]+\])\s+1부\s*저항제로\s+(자유형|평영|접영)$/,
@@ -1743,8 +1748,8 @@ const getEffectiveEnrollmentCount = (
 
 type AvailabilityTone = "waitlist" | "critical" | "warning" | "info";
 
-/** 3자리 이상일 때 클래스·잔여석마다 고정 랜덤으로 골라 깜빡임을 막음 */
-const SCARCITY_LABELS = ["잔여 소수", "곧 마감", "마감임박"] as const;
+/** 잔여석 배지는 이 3가지만 사용 (숫자+자리 남음 문구 금지) */
+const SCARCITY_LABELS = ["잔여소수", "곧마감", "마감임박"] as const;
 
 const pickStableScarcityLabel = (className: string, remaining: number) => {
   const stroke = STROKE_ORDER.find((item) => className.includes(item));
@@ -1816,28 +1821,13 @@ const getClassAvailabilityBadge = (
       tone: "waitlist",
     };
   }
-  if (remaining === 1) {
-    return {
-      label: "1자리 남음",
-      isWaitlist: false,
-      remaining: 1,
-      tone: "critical",
-    };
-  }
-  if (remaining === 2) {
-    return {
-      label: "2자리 남음",
-      isWaitlist: false,
-      remaining: 2,
-      tone: "warning",
-    };
-  }
 
+  // 잔여 자리 수와 관계없이 문구는 3가지만 사용: 잔여소수 / 곧마감 / 마감임박
   const label = pickStableScarcityLabel(className, remaining);
   const tone: AvailabilityTone =
     label === "마감임박"
       ? "critical"
-      : label === "곧 마감"
+      : label === "곧마감"
         ? "warning"
         : "info";
   return {
@@ -1857,7 +1847,14 @@ const normalizeEnrollmentCounts = (
   for (const [rawKey, rawCount] of Object.entries(counts)) {
     const mappedKey = migrateLegacyClassKey(rawKey);
     const targetKey = resolveEnrollmentTargetKey(mappedKey);
-    if (!validKeys.has(targetKey)) continue;
+    if (!validKeys.has(targetKey)) {
+      console.warn("[카운터] 사이트 정원키에 없는 집계 키 스킵:", {
+        rawKey,
+        targetKey,
+        count: rawCount,
+      });
+      continue;
+    }
     normalized[targetKey] =
       (normalized[targetKey] || 0) + (Number(rawCount) || 0);
   }

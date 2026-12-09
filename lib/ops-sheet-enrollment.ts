@@ -84,7 +84,7 @@ function parseGardenKey(gardenKey: string): {
   const m = String(gardenKey || "")
     .trim()
     .match(
-      /^(\d{4})-(\d{1,2})-(\d{1,2})-(\d+부)-(진단|스타트|(?:자유형|평영|접영)(?:\s*[AB]\s*\([^)]+\))?)-(.+)$/,
+      /^(\d{4})-(\d{1,2})-(\d{1,2})-(\d+부)-(진단|스타트|훈련|(?:자유형|평영|접영)(?:\s*[AB]\s*\([^)]+\))?)-(.+)$/,
     );
   if (!m) return null;
   return {
@@ -118,6 +118,10 @@ function resolveRegionCode(
     return "청라";
   }
 
+  // 고유 장소 키워드 (짧은 지역명보다 우선)
+  if (t.includes("헬스보이") || t.includes("송파")) return "송파";
+  if (t.includes("샤크베이")) return "샤크베이";
+
   const ordered = [
     "강남",
     "동탄",
@@ -130,6 +134,8 @@ function resolveRegionCode(
     "부산",
     "수원",
     "인천",
+    "송파",
+    "대구",
   ] as const;
   for (const code of ordered) {
     if (t.includes(code)) return code;
@@ -149,6 +155,10 @@ function classPartToEnrollmentSuffix(classPart: string): {
   // 스타트·턴 연결 특강 — 시트 클래스명 `스타트` (자유형 등과 별도 정원)
   if (c === "스타트" || c.includes("스타트")) {
     return { kind: "stroke", stroke: "스타트" };
+  }
+  // 저항제로 훈련반 — enrollment 키는 `특강 훈련`
+  if (c === "훈련" || c.includes("훈련")) {
+    return { kind: "stroke", stroke: "훈련" };
   }
   for (const stroke of ["자유형", "평영", "접영"] as const) {
     if (c.includes(stroke)) return { kind: "stroke", stroke };

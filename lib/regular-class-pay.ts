@@ -1,7 +1,7 @@
 /**
  * 4주 정규반 결제 (/regular-pay)
  * - 결제 페이지에서 바로 등록 · 금액 고정 390,000원 · 기간 제한 없음
- * - 결제 승인 후 「스윔잇 수강자」시트 + 「4주 과정 신청자」탭에 업로드
+ * - 결제 승인 후 「스윔잇 수강자」시트 + 「정규 과정 신청자」탭에 업로드
  */
 import "server-only";
 import {
@@ -347,12 +347,12 @@ export async function confirmRegularClassPayment(input: {
   });
   if (!applicantSheet.success) {
     // 전용 탭 실패해도 결제·운영시트는 이미 성공이므로 경고만
-    console.warn("[정규반결제] 4주 과정 신청자 탭 저장 실패:", {
+    console.warn("[정규반결제] 정규 과정 신청자 탭 저장 실패:", {
       orderNumber,
       error: applicantSheet.error,
     });
   } else {
-    console.log("[정규반결제] 4주 과정 신청자 탭 저장:", {
+    console.log("[정규반결제] 정규 과정 신청자 탭 저장:", {
       orderNumber,
       action: applicantSheet.action,
     });

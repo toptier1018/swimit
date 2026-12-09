@@ -1,11 +1,16 @@
 import "server-only";
 import { THREE_WEEK_AMOUNT, THREE_WEEK_ORDER_PREFIX } from "@/lib/three-week/constants";
 import { getThreeWeekDb, logThreeWeekEvent } from "@/lib/three-week/db";
+import {
+  formatThreeWeekSlotsForSheet,
+  upsertThreeWeekPrebookRow,
+} from "@/lib/three-week/prebook-applicant-sheet";
 import { enqueueThreeWeekSheetSync } from "@/lib/three-week/sheet-sync";
 import {
   validateThreeWeekApplication,
   type ThreeWeekApplicationInput,
 } from "@/lib/three-week/validate";
+import { formatNotionDateForSheet } from "@/lib/notion-sheet-sync";
 
 export function createThreeWeekAppOrderNumber() {
   return `${THREE_WEEK_ORDER_PREFIX}-APP-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -105,6 +110,36 @@ export async function createFreePreApplication(
     });
   } catch (e) {
     console.error("[3주과정신청] 시트 큐 실패:", e);
+  }
+
+  // 메인 스프레드시트 「정규 과정 사전 예약자」탭에도 바로 기록
+  try {
+    const prebook = await upsertThreeWeekPrebookRow({
+      receivedAt: formatNotionDateForSheet(nowIso),
+      orderNumber,
+      name: validated.data.name,
+      phone: validated.data.phone,
+      coach: validated.data.coach,
+      center: validated.data.centerLabel,
+      slotsText: formatThreeWeekSlotsForSheet(validated.data.slots),
+      flexibility: validated.data.scheduleFlexibility,
+      status: "사전신청완료·개설검토중",
+      amount: THREE_WEEK_AMOUNT,
+      note: " /3week 무료 사전신청",
+    });
+    if (!prebook.success) {
+      console.warn("[3주과정신청] 정규 과정 사전 예약자 탭 저장 실패:", {
+        orderNumber,
+        error: prebook.error,
+      });
+    } else {
+      console.log("[3주과정신청] 정규 과정 사전 예약자 탭 저장:", {
+        orderNumber,
+        action: prebook.action,
+      });
+    }
+  } catch (e) {
+    console.error("[3주과정신청] 정규 과정 사전 예약자 탭 예외:", e);
   }
 
   console.log("[3주과정신청] 무료 사전신청 완료:", {

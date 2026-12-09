@@ -1,12 +1,12 @@
 /**
- * 「스윔잇 특강 수강자」스프레드시트 → 「4주 과정 신청자」탭
+ * 「스윔잇 특강 수강자」스프레드시트 → 「정규 과정 신청자」탭
  * /regular-pay 결제 완료자를 전용 탭에도 남긴다.
  */
 import "server-only";
 import { google } from "googleapis";
 
 export const REGULAR_CLASS_APPLICANT_TAB =
-  process.env.REGULAR_CLASS_APPLICANT_SHEET_TAB?.trim() || "4주 과정 신청자";
+  process.env.REGULAR_CLASS_APPLICANT_SHEET_TAB?.trim() || "정규 과정 신청자";
 
 const DEFAULT_AMOUNT = 390_000;
 const DEFAULT_NOTE = "스윔잇 4주 정규반";

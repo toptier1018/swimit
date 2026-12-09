@@ -22,16 +22,7 @@ function DoneContent() {
         무료 사전 신청이 접수되었습니다. 지금은 수업이 확정된 상태가 아닙니다.
       </p>
       <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-left text-sm leading-6 text-blue-950">
-        <p>· 사전 신청은 무료이며 신청만으로 수업이 확정되지 않습니다.</p>
-        <p className="mt-1">
-          · 같은 코치·센터·일정에 신청자가 5명 이상 모이면 코치·대관을
-          확인합니다.
-        </p>
-        <p className="mt-1">
-          · 일정 조율 후 결제를 안내하며, 실제 결제자 5명 이상과 대관 확인이
-          모두 되어야 개설 확정됩니다.
-        </p>
-        <p className="mt-1">· 수강료 290,000원 · 반당 최대 7명</p>
+        <p>· 수강료 290,000원 · 반당 최대 7명</p>
         {orderNumber ? (
           <p className="mt-1">· 신청번호: {orderNumber}</p>
         ) : null}

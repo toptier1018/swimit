@@ -1,7 +1,7 @@
 /**
  * 4주 정규반 결제 (/regular-pay)
  * - 결제 페이지에서 바로 등록 · 금액 고정 390,000원 · 기간 제한 없음
- * - 결제 승인 후 「스윔잇 수강자」시트(스프레드시트: 스윔잇 특강 수강자)에 업로드
+ * - 결제 승인 후 「스윔잇 수강자」시트 + 「4주 과정 신청자」탭에 업로드
  */
 import "server-only";
 import {
@@ -10,6 +10,7 @@ import {
   updateCardPaymentSheetStatusByOrderNumber,
 } from "@/lib/google-sheets";
 import { formatNotionDateForSheet } from "@/lib/notion-sheet-sync";
+import { upsertRegularClassApplicantRow } from "@/lib/regular-class-applicant-sheet";
 
 export const REGULAR_CLASS_AMOUNT = 390_000;
 export const REGULAR_CLASS_ORDER_NAME = "스윔잇 4주 정규반";
@@ -327,6 +328,33 @@ export async function confirmRegularClassPayment(input: {
     console.warn("[정규반결제] 시트 상태 갱신 실패(행은 저장됨):", {
       orderNumber,
       error: statusUpdate.error,
+    });
+  }
+
+  const applicantSheet = await upsertRegularClassApplicantRow({
+    receivedAt,
+    orderNumber,
+    name: validated.data.name,
+    phone: validated.data.phone,
+    swimmingExperience: validated.data.swimmingExperience,
+    painAreas: validated.data.painAreas.join(", "),
+    resolution: validated.data.resolution,
+    amount: REGULAR_CLASS_AMOUNT,
+    reservationStatus: "결제완료",
+    confirmedStatus: "예약확정",
+    paymentStatus: "입금완료",
+    note: REGULAR_CLASS_ORDER_NAME,
+  });
+  if (!applicantSheet.success) {
+    // 전용 탭 실패해도 결제·운영시트는 이미 성공이므로 경고만
+    console.warn("[정규반결제] 4주 과정 신청자 탭 저장 실패:", {
+      orderNumber,
+      error: applicantSheet.error,
+    });
+  } else {
+    console.log("[정규반결제] 4주 과정 신청자 탭 저장:", {
+      orderNumber,
+      action: applicantSheet.action,
     });
   }
 

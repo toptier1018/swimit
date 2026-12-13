@@ -5025,8 +5025,7 @@ export default function SwimmingClassPage() {
                         호흡이 힘든 이유, 몸이 가라앉는 이유, 앞으로 잘 나가지
                         않는 이유.
                         <br />
-                        스윔잇은 그 원인을 영상으로 확인한 뒤 맞춤 드릴을 통해
-                        자세를 교정합니다.
+                        스윔잇은 그 원인을 영상으로 확인한 뒤 자세를 교정합니다.
                       </p>
                     </div>
 
@@ -5130,7 +5129,7 @@ export default function SwimmingClassPage() {
               <section className="order-3 w-full mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
                 <div className="mx-auto max-w-2xl">
                   <h3 className="text-lg sm:text-xl font-bold text-gray-900">
-                    왜 안 되는지 알게 되면, 연습의 방향이 달라집니다.
+                    왜 안 되는지 알게 되면, 수영의 방향이 달라집니다.
                   </h3>
                   <p className="mt-2 break-keep text-sm leading-6 text-gray-600 sm:text-[15px] sm:leading-7">
                     단순히 동작을 따라 하는 것을 넘어, 내 수영의 문제를 이해하는
@@ -5165,11 +5164,11 @@ export default function SwimmingClassPage() {
                       </div>
 
                       <p className="text-sm sm:text-[15px] leading-6 text-gray-700">
-                        수영이 힘든 이유를 이해하는 것부터{" "}
+                        수영이 빠르게 달라질 수 있는 이유는{" "}
                         <span className="font-bold text-red-600">
-                          나에게 맞는 연습
-                        </span>
-                        이 시작됩니다.
+                          저항을 줄이는 데서
+                        </span>{" "}
+                        시작합니다.
                       </p>
 
                     </div>

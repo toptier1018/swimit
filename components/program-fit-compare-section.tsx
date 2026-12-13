@@ -80,6 +80,9 @@ export function ProgramFitCompareSection({
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
             <li>· 중급·상급 중심</li>
             <li>· 한 가지 영법 집중 체화 훈련</li>
+            <li>· 코치 직접 입수 및 단계별 드릴 지도</li>
+            <li>· 저항을 줄이는 수영 감각과 반복 훈련</li>
+            <li>· After 영법 영상 촬영</li>
           </ul>
           <Button
             type="button"

@@ -86,7 +86,6 @@ export function ProgramFitCompareSection({
           </ul>
           <Button
             type="button"
-            variant="outline"
             size="lg"
             className="mt-3 h-11 w-full shrink-0 text-sm font-bold sm:mt-auto"
             onClick={() => {

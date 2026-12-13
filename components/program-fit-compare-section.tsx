@@ -52,7 +52,8 @@ export function ProgramFitCompareSection({
             <li>· 초급·중급 중심</li>
             <li>· 코치 입수 및 개인별 직접 교정</li>
             <li>· 코치 1명당 최대 7명</li>
-            <li>· 수중 촬영 · Before/After · 1:1 영상 피드백</li>
+            <li>· 수중 촬영 · Before/After</li>
+            <li>· 1:1 영상 피드백</li>
           </ul>
           <Button
             type="button"
@@ -76,19 +77,8 @@ export function ProgramFitCompareSection({
             <br />
             몸에 익힌 수영으로.
           </p>
-          <p className="mt-2 break-keep text-sm leading-6 text-gray-700">
-            머리로는 이해했지만 몸이 따라주지 않으신가요?
-            <br />
-            평소 수영 강습에서 충분히 하지 못했던
-            <br className="sm:hidden" />
-            드릴과 반복 훈련을 통해
-            <br />
-            한 가지 영법을 깊이 있게 익혀보세요.
-          </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 한 가지 영법 집중 체화 훈련</li>
-            <li>· 코치 직접 입수 및 단계별 드릴 지도</li>
-            <li>· 저항을 줄이는 수영 감각과 반복 훈련</li>
+            <li>· After 영법 영상 촬영</li>
           </ul>
           <Button
             type="button"
@@ -103,42 +93,6 @@ export function ProgramFitCompareSection({
             훈련반 일정 보기
           </Button>
         </div>
-      </div>
-
-      <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50/40 px-3.5 py-3.5">
-        <p className="text-sm font-bold text-gray-950">훈련반 추천 대상</p>
-        <ul className="space-y-1.5 break-keep text-sm leading-6 text-gray-700">
-          <li>· 한 가지 영법을 깊이 있게 연습하고 싶은 분</li>
-          <li>· 체계적인 드릴과 훈련 방법을 배우고 싶은 분</li>
-          <li>· 힘을 덜 쓰고 더 효율적으로 수영하고 싶은 분</li>
-          <li>· 특강에서 배운 동작을 몸에 익히고 싶은 분</li>
-        </ul>
-      </div>
-
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3.5">
-        <p className="text-sm font-bold text-gray-950">훈련반 참가 기준</p>
-        <p className="break-keep text-sm leading-6 text-gray-700">
-          신청 영법의 기본 동작이 가능하고
-          <br />
-          반복 훈련에 참여할 수 있는 분
-        </p>
-        <p className="break-keep text-xs leading-5 text-slate-600">
-          ※ 기존 특강 수강 여부와 관계없이 참여 가능합니다.
-        </p>
-        <p className="break-keep text-xs leading-5 text-slate-600">
-          ※ 개인별 자세 교정보다는 단계별 드릴과
-          <br className="sm:hidden" />
-          반복 훈련을 중심으로 진행합니다.
-        </p>
-      </div>
-
-      <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
-        <p className="break-keep text-sm font-semibold leading-6 text-blue-800">
-          매달 한 가지 영법을 집중적으로 훈련합니다.
-        </p>
-        <p className="break-keep text-xs leading-5 text-slate-600">
-          예) 1월 자유형 · 2월 접영 · 3월 평영
-        </p>
       </div>
     </section>
   );

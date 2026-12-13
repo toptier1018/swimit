@@ -404,18 +404,38 @@ const scrollToNovemberSchedules = () => {
   });
 };
 
+const sortClassesByDate = (items: ClassItem[]) =>
+  [...items].sort((a, b) => {
+    if (a.year !== b.year) return a.year - b.year;
+    if (a.month !== b.month) return a.month - b.month;
+    if (a.dateNum !== b.dateNum) return a.dateNum - b.dateNum;
+    return a.id - b.id;
+  });
+
 const getFirstTrainingScheduleClass = (): ClassItem | null => {
-  const training = getActiveClasses()
-    .filter(
+  const training = sortClassesByDate(
+    getActiveClasses().filter(
       (item) => item.addonSpecialClass?.specialType === "training-2h",
-    )
-    .sort((a, b) => {
-      if (a.year !== b.year) return a.year - b.year;
-      if (a.month !== b.month) return a.month - b.month;
-      if (a.dateNum !== b.dateNum) return a.dateNum - b.dateNum;
-      return a.id - b.id;
-    });
+    ),
+  );
   return training[0] ?? null;
+};
+
+/** 사전예약(결제 없음)이 열린 첫 일정 — 없으면 다가오는 1월 일정 */
+const getFirstAdvanceScheduleClass = (): ClassItem | null => {
+  const active = getActiveClasses();
+  const openAdvance = sortClassesByDate(
+    active.filter(
+      (item) =>
+        (isNovemberSchedule(item) &&
+          isNovemberAdvanceReservationOpen(item)) ||
+        isDecOrJanAdvanceOpen(item),
+    ),
+  );
+  if (openAdvance[0]) return openAdvance[0];
+
+  const january = sortClassesByDate(active.filter((item) => isJanuarySchedule(item)));
+  return january[0] ?? sortClassesByDate(active)[0] ?? null;
 };
 
 /** 10/13~10/15 11월 특강 오픈·한정 할인 안내. 진단 선택 시에는 호출하지 않습니다. */
@@ -3176,6 +3196,41 @@ export default function SwimmingClassPage() {
     }, 120);
   };
 
+  /** 「사전 예약 일정 보기」— 사전예약 가능(또는 다가오는) 첫 일정으로 이동 */
+  const scrollToFirstAdvanceSchedule = (reason: string) => {
+    const firstAdvance = getFirstAdvanceScheduleClass();
+    console.log("[CTA] 사전 예약 일정으로 이동:", {
+      reason,
+      firstAdvanceId: firstAdvance?.id ?? null,
+      location: firstAdvance?.locationCode ?? null,
+      date: firstAdvance
+        ? `${firstAdvance.year}-${firstAdvance.month}/${firstAdvance.dateNum}`
+        : null,
+      advanceOpen: firstAdvance ? isDecOrJanAdvanceOpen(firstAdvance) : false,
+    });
+
+    if (!firstAdvance) {
+      scrollToScheduleSection(`${reason}-fallback`);
+      return;
+    }
+
+    setSelectedScheduleRegion("");
+    setCalendarYear(firstAdvance.year);
+    setCalendarMonth(firstAdvance.month);
+    setSelectedClass(String(firstAdvance.id));
+
+    window.setTimeout(() => {
+      const target =
+        document.getElementById("advance-schedule-start") ||
+        document.getElementById(`schedule-class-${firstAdvance.id}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      scrollToScheduleSection(`${reason}-missing-card`);
+    }, 120);
+  };
+
   const openScheduleRegistration = (
     classItem: ClassItem,
     preferDiagnosis: boolean,
@@ -5141,7 +5196,9 @@ export default function SwimmingClassPage() {
               <CompanionDiscountPromo
                 className="order-3 mt-6"
                 showWaitlist={!isFishtankEntry}
-                onViewWaitlist={scrollToNovemberSchedules}
+                onViewWaitlist={() =>
+                  scrollToFirstAdvanceSchedule("companion-promo")
+                }
               />
 
               {/* Schedule & Region Notice (Step 1) */}
@@ -5397,7 +5454,10 @@ export default function SwimmingClassPage() {
                           다른 지역을 선택해 주세요.
                         </div>
                       ) : (
-                        activeScheduleClasses.map((classItem, scheduleIndex) => {
+                        (() => {
+                        const firstAdvanceTargetId =
+                          getFirstAdvanceScheduleClass()?.id ?? null;
+                        return activeScheduleClasses.map((classItem, scheduleIndex) => {
                         const isSelectedSchedule =
                           selectedClass === String(classItem.id);
                         const isNovemberCard = isNovemberSchedule(classItem);
@@ -5428,6 +5488,9 @@ export default function SwimmingClassPage() {
                                 prev.addonSpecialClass?.specialType ===
                                 "training-2h",
                             );
+                        const isFirstAdvanceScrollCard =
+                          firstAdvanceTargetId != null &&
+                          classItem.id === firstAdvanceTargetId;
                         return (
                           <div key={classItem.id} className="space-y-3">
                           {isFirstNovemberCard &&
@@ -5441,11 +5504,13 @@ export default function SwimmingClassPage() {
                           ) : null}
                           <Card
                             id={
-                              isFirstNovemberCard
-                                ? "november-schedule-start"
-                                : isFirstTrainingCard
-                                  ? "training-schedule-start"
-                                  : `schedule-class-${classItem.id}`
+                              isFirstAdvanceScrollCard
+                                ? "advance-schedule-start"
+                                : isFirstNovemberCard
+                                  ? "november-schedule-start"
+                                  : isFirstTrainingCard
+                                    ? "training-schedule-start"
+                                    : `schedule-class-${classItem.id}`
                             }
                             role={isFishtankEntry ? "group" : "button"}
                             tabIndex={isFishtankEntry ? undefined : 0}
@@ -6002,7 +6067,8 @@ export default function SwimmingClassPage() {
                         </Card>
                           </div>
                         );
-                      })
+                      });
+                        })()
                       )}
                     </div>
                   </div>

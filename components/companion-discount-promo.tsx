@@ -171,11 +171,11 @@ export function CompanionDiscountPromo({
                 variant="outline"
                 className="h-12 w-full border-blue-200 text-[15px] font-bold text-blue-800 sm:h-11 sm:text-base"
                 onClick={() => {
-                  console.log("[상시혜택] 예약대기 일정 보기 → 11월 일정");
+                  console.log("[상시혜택] 사전 예약 일정 보기 → 첫 사전예약 일정");
                   onViewWaitlist?.();
                 }}
               >
-                예약대기 일정 보기 ↓
+                사전 예약 일정 보기 ↓
               </Button>
 
               <p className="break-keep text-[11px] leading-5 text-gray-600 sm:text-xs sm:leading-5">

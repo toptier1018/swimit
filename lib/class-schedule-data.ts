@@ -188,7 +188,7 @@ export const DONGTAN_NOV29_INTENSIVE: SpecialClassInfo = {
   classes: DONGTAN_INTENSIVE_3H_CLASSES.filter((item) => item.key !== "평영"),
 };
 
-/** 동탄 12/27 영법별 장거리 집중(3시간) + 진단 2시간 */
+/** 동탄 12/27 영법별 장거리 집중 — 2026-12-14 일정 취소. 목록에는 넣지 않음 */
 export const DONGTAN_DEC27_INTENSIVE: SpecialClassInfo = {
   ...DONGTAN_INTENSIVE_3H,
   summary:
@@ -576,25 +576,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     badge: "특강 + 진단 운영",
   },
   // id 31 목동 12/20 — 일정 취소 (2026-12-03). 정원 0으로 신규 모집 중단.
-  {
-    id: 32,
-    year: 2026,
-    location: "경기 동탄 · 스윔스튜디오제이",
-    locationCode: "동탄",
-    date: "12월 27일 (일)",
-    dateNum: 27,
-    month: 12,
-    venue: "스윔스튜디오제이",
-    address:
-      "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots: "자유형 14명 · 평영·접영 각 7명 · 진단 14명",
-    scheduleSummaryLines: [
-      "영법별 장거리 집중 특강 · 14:00~17:00",
-      "1부 진단 프로그램 · 14:00~16:00 (2시간)",
-    ],
-    badge: "SPECIAL + 진단",
-    specialClass: DONGTAN_DEC27_INTENSIVE,
-  },
+  // id 32 동탄 12/27 스윔스튜디오제이 — 일정 취소 (2026-12-14). 정원 0으로 신규 모집 중단.
   {
     id: 33,
     year: 2027,
@@ -790,11 +772,11 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[동탄 11/29] 1부 특강 자유형": 14,
   "[동탄 11/29] 1부 특강 평영": 0,
   "[동탄 11/29] 1부 특강 접영": 7,
-  // 동탄 12/27 영법별 장거리 집중(3시간) + 진단 2시간
-  "[동탄 12/27] 1부 특강 자유형": 14,
-  "[동탄 12/27] 1부 특강 평영": 7,
-  "[동탄 12/27] 1부 특강 접영": 7,
-  "[동탄 12/27] 1부 진단": 14,
+  // 동탄 12/27 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
+  "[동탄 12/27] 1부 특강 자유형": 0,
+  "[동탄 12/27] 1부 특강 평영": 0,
+  "[동탄 12/27] 1부 특강 접영": 0,
+  "[동탄 12/27] 1부 진단": 0,
   // 구 키 호환 — 대구·부산 12월 일정 취소 (1월로 변경)
   "[대구 12/5] 1부 특강 평영": 0,
   "[대구 12/5] 1부 특강 접영": 0,

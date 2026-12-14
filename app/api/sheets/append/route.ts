@@ -61,7 +61,18 @@ export async function POST(request: NextRequest) {
     }
 
     const classKey = String(body.classKey || body.enrollmentKey || "").trim();
-    const diagnosisClassHint = classKey || String(body.클래스 || "");
+    const classLabel = String(body.클래스 || "").trim();
+    if (/\[동탄 12\/27\]|동탄12\/27/.test(`${classKey} ${classLabel}`)) {
+      console.warn("[Google Sheets API] 동탄 12/27 일정 취소 — 신규 신청 거절:", {
+        classKey,
+        클래스: classLabel,
+      });
+      return NextResponse.json(
+        { success: false, error: "12월 27일 동탄 일정은 취소되어 신청할 수 없습니다." },
+        { status: 400 },
+      );
+    }
+    const diagnosisClassHint = classKey || classLabel;
     const diagnosisGate = assertDiagnosisNewBookingAllowed(diagnosisClassHint);
     if (!diagnosisGate.ok) {
       console.warn("[Google Sheets API] 진단 신규 종료 — append 거절:", {

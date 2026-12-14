@@ -1437,7 +1437,8 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   30: TIMETABLE_SONGPA_DECEMBER, // 12/19 송파 (특강+진단)
   // 31: 목동 12/20 취소 — TIMETABLE 보관만 (목록 미노출)
   // 31: TIMETABLE_MOKDONG_SEPTEMBER,
-  32: TIMETABLE_DONGTAN_DEC27, // 12/27 동탄 3시간 집중 + 진단 2시간
+  // 32: 동탄 12/27 취소 — TIMETABLE 보관만 (목록 미노출)
+  // 32: TIMETABLE_DONGTAN_DEC27,
 };
 
 const getAvailableStrokesForClass = (classId: number) => {
@@ -2273,6 +2274,9 @@ export default function SwimmingClassPage() {
       "[특강일정] 취소로 신청 목록에서 제외: 서울 중구 스포빌키즈쿠아 10/11",
     );
     console.log(
+      "[특강일정] 동탄 12/27 일정 취소 — 신청 목록에서 제외, 신규 결제·신청 중단",
+    );
+    console.log(
       "[특강일정] 목동 10/18 진단 프로그램 미운영 — 특강+스타트·턴만 모집",
     );
     console.log(
@@ -2292,8 +2296,7 @@ export default function SwimmingClassPage() {
       "은평 12/12": "일정 취소 (모집 중단)",
       "송파 12/19": "특강+진단 17:15~19:15",
       "목동 12/20": "일정 취소 (모집 중단)",
-      "동탄 12/27":
-        "영법별 장거리 집중 14:00~17:00 · 115,000원 + 진단 14:00~16:00 (2시간)",
+      "동탄 12/27": "일정 취소 (모집 중단)",
       removed: "대구 12/5·부산 12/6 취소 → 1월로 변경",
     });
     console.log("[특강일정] 1월 일정 추가", {
@@ -8736,6 +8739,20 @@ export default function SwimmingClassPage() {
                         }
 
                         if (!validateApplicationForPayment()) {
+                          return;
+                        }
+
+                        if (/\[동탄 12\/27\]/.test(selectedTimeSlot?.name || "")) {
+                          console.warn(
+                            "[특강일정] 동탄 12/27 취소 일정 신청 차단:",
+                            selectedTimeSlot?.name,
+                          );
+                          toast({
+                            title: "신청할 수 없는 일정",
+                            description:
+                              "12월 27일 동탄 일정은 취소되었습니다.",
+                            variant: "destructive",
+                          });
                           return;
                         }
 

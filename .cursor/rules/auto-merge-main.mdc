@@ -1,0 +1,15 @@
+---
+description: 작업이 끝나면 main에 합치고 사이트에 반영한다
+alwaysApply: true
+---
+
+# 배포 선호 (사용자: 연성 장)
+
+작업이 끝나서 결과물이 나오면:
+
+1. Git에 commit하고 GitHub에 push한다.
+2. 별도 요청 없이 `main`에 합친다 (merge 또는 fast-forward 후 `origin/main` push).
+3. Vercel이 `main`을 배포하므로, 합친 뒤 사이트 반영까지 확인한다.
+
+사용자가 “합치지 마”, “PR만”, “확인 후에”라고 명시한 경우에만 main 합치를 멈춘다.
+PR이 필수인 저장소 설정이어도, 사용자가 A(알아서 합치기)를 선택한 동안에는 main 반영을 끝까지 진행한다.

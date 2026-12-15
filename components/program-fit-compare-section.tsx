@@ -51,9 +51,9 @@ export function ProgramFitCompareSection({
             내 자세를 직접 교정받고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 2시간</li>
-            <li>· 개인별 직접 교정</li>
-            <li>· 최대 7명</li>
+            <li>· 초·중급자 추천</li>
+            <li>· 개인별 맞춤 저항 교정</li>
+            <li>· 코치 1명 최대 7명</li>
           </ul>
           <Button
             type="button"
@@ -73,14 +73,12 @@ export function ProgramFitCompareSection({
             저항제로 훈련반
           </p>
           <p className="mt-1 break-keep text-[15px] font-bold leading-snug text-gray-950 sm:text-base">
-            배운 동작을 반복해서 익히고 싶다면
+            영법에 맞는 드릴을 단계별로 익히고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
             <li>· 2시간</li>
-            <li>· 단계별 드릴 반복</li>
-            <li>· 최대 14명</li>
-            <li>· 개별 교정보다는 그룹 훈련 중심</li>
-            <li>· 정상가 50,000원</li>
+            <li>· 단계별 핵심 드릴 연습</li>
+            <li>· 수준별 반복 훈련 중심</li>
           </ul>
           <Button
             type="button"
@@ -100,13 +98,12 @@ export function ProgramFitCompareSection({
             장거리 집중반
           </p>
           <p className="mt-1 break-keep text-[15px] font-bold leading-snug text-gray-950 sm:text-base">
-            영법 교정부터 출발·턴까지 배우고 싶다면
+            맞춤 교정부터 출발·턴까지 장거리를 목표로 합니다
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 3시간</li>
-            <li>· 영법 교정 2시간</li>
+            <li>· 총 3시간</li>
+            <li>· 저항 교정 2시간</li>
             <li>· 출발·턴 연결 1시간</li>
-            <li>· 115,000원</li>
           </ul>
           <Button
             type="button"

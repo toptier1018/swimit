@@ -232,6 +232,28 @@ export default function ThreeWeekApplyPage() {
               </p>
             ) : null}
             {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+              .planPdfHref ? (
+              <a
+                href={
+                  THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
+                    .planPdfHref
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
+                onClick={() => {
+                  console.log("[3주과정UI] 수업 계획서 PDF 열기:", {
+                    coach,
+                    href: THREE_WEEK_CURRICULUM_BY_COACH[
+                      coach as ThreeWeekCoach
+                    ]!.planPdfHref,
+                  });
+                }}
+              >
+                수업 계획서 PDF 보기
+              </a>
+            ) : null}
+            {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
               .repeatingBlocks?.length ? (
               <div className="space-y-2">
                 {THREE_WEEK_CURRICULUM_BY_COACH[coach as ThreeWeekCoach]!
@@ -305,14 +327,34 @@ export default function ThreeWeekApplyPage() {
                     {session.description}
                   </p>
                 ) : null}
-                <p className="mt-2 text-xs font-semibold text-gray-700">
-                  교정내용
-                </p>
-                <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
-                  {session.focus.map((item) => (
-                    <li key={item}>· {item}</li>
-                  ))}
-                </ul>
+                {session.goals?.length ? (
+                  <div className="mt-2 space-y-2">
+                    {session.goals.map((goal, goalIndex) => (
+                      <div key={`${session.week}-${goal.title}`}>
+                        <p className="text-xs font-semibold text-gray-700">
+                          교정 목표 {goalIndex + 1}. {goal.title}
+                        </p>
+                        <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
+                          {goal.items.map((item) => (
+                            <li key={item}>· {item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {session.focus.length ? (
+                  <>
+                    <p className="mt-2 text-xs font-semibold text-gray-700">
+                      교정내용
+                    </p>
+                    <ul className="mt-1 space-y-0.5 break-keep text-sm leading-6 text-gray-700">
+                      {session.focus.map((item) => (
+                        <li key={item}>· {item}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
               </div>
             ))}
           </div>

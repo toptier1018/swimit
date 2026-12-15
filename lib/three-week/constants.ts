@@ -153,12 +153,19 @@ export const THREE_WEEK_COACH_PROFILES: Record<
   },
 };
 
+export type ThreeWeekCurriculumGoal = {
+  title: string;
+  items: string[];
+};
+
 export type ThreeWeekCurriculumSession = {
   week: number;
   title: string;
   subtitle?: string;
   description?: string;
   focus: string[];
+  /** 주차 안의 교정 목표. 있으면 목록보다 먼저 보여 줍니다. */
+  goals?: ThreeWeekCurriculumGoal[];
 };
 
 export type ThreeWeekCurriculumBlock = {
@@ -170,6 +177,8 @@ export type ThreeWeekCoachCurriculum = {
   programTitle?: string;
   /** 주차제가 아닌 반복 커리큘럼 설명 */
   intro?: string;
+  /** 코치가 올린 수업 계획서 PDF */
+  planPdfHref?: string;
   repeatingTitle?: string;
   repeatingBlocks?: ThreeWeekCurriculumBlock[];
   progressionNoteTitle?: string;
@@ -243,6 +252,114 @@ export const THREE_WEEK_CURRICULUM_BY_COACH: Partial<
         title: "평영 타이밍, 킥 교정",
         subtitle: "평영의 이해와 평영의 기본기 활용",
         focus: ["킥풀타이밍 맞추기", "킥 교정", "글라이딩 이용하는 꿀팁"],
+      },
+    ],
+  },
+  선웅: {
+    programTitle: "3주 집중 교정 과정",
+    intro:
+      "1주차는 적은 힘으로 오래 가는 자유형, 2주차는 가볍고 부드러운 접영 기초, 3주차는 접영 심화와 턴입니다. 담당 강사는 황선웅 코치입니다.",
+    planPdfHref: "/3week/sunwoong-lesson-plan.pdf",
+    sessions: [
+      {
+        week: 1,
+        title: "자유형 심화",
+        subtitle:
+          "적은 힘으로 오래 지속할 수 있는 효율적인 자유형 스트로크 만들기",
+        focus: [],
+        goals: [
+          {
+            title: "저항 없이 추진력을 유지하는 유선형 자세",
+            items: [
+              "머리 포지션 및 시선 처리",
+              "손·손끝의 위치, 팔꿈치",
+              "호흡 방법 및 시선",
+              "롤링(로테이션): 몸 좌우 밸런스와 상체 움직임",
+              "킥: 저항을 받지 않는 발차기와 다리 위치",
+            ],
+          },
+          {
+            title: "자유형 스트로크 이해하기 (캐치-풀-푸시-리커버리)",
+            items: [
+              "단계별 스컬링 훈련",
+              "캐치: 하이엘보, 팔꿈치·손 위치, 손바닥과 전완 활용",
+              "풀: 광배와 등을 써서 물을 효율적으로 당기기",
+              "푸시: 허벅지까지 밀어 리커버리로 연결",
+              "리커버리: 하이엘보로 통증 없이 흐름 이어가기",
+            ],
+          },
+          {
+            title: "드릴로 부드러운 자유형 만들기",
+            items: [
+              "원 핸드 암 드릴(한 팔 자유형): 캐치-풀-푸시-리커버리 연결",
+              "캐치 업 드릴: 손바닥과 전완으로 물을 느끼는 감각",
+              "핑거 팁 드래그 드릴: 킥이 가라앉지 않고 어깨에 무리 없는 동작",
+            ],
+          },
+        ],
+      },
+      {
+        week: 2,
+        title: "접영 기초",
+        subtitle:
+          "웨이브(입수)와 스트로크 타이밍(출수)으로 부드럽고 가벼운 접영",
+        focus: [],
+        goals: [
+          {
+            title: "입수할 때 무게중심을 옮겨 접영 웨이브 익히기",
+            items: [
+              "머리: 입수·출수 위치와 시선",
+              "손: 손끝 위치와 팔꿈치",
+              "등과 허리로 만드는 웨이브",
+              "킥: 무릎 각도와 허벅지 움직임",
+            ],
+          },
+          {
+            title: "부력을 이용한 출수로 가볍게 물 밖으로 나오기",
+            items: [
+              "물이 몸을 띄워 주는 힘(부력)을 느끼며 자연스럽게 출수",
+              "부력에 맞춘 스트로크 타이밍",
+              "몸과 하체가 일직선인 채 저항 없이 앞으로 나가기",
+              "풀: 손이 허벅지 끝까지 밀어 주는 스트로크",
+            ],
+          },
+        ],
+      },
+      {
+        week: 3,
+        title: "접영 심화 / 턴",
+        subtitle: "접영 스트로크, 미끄러지는 자세, 벽을 쓰는 턴",
+        focus: [],
+        goals: [
+          {
+            title: "접영 스트로크를 단계별로 교정하기 (캐치-풀-푸시-리커버리)",
+            items: [
+              "캐치: 팔꿈치와 손끝 위치",
+              "풀: 캐치 모양을 유지하는 자세",
+              "푸시: 허벅지까지 손바닥으로 밀기",
+              "리커버리: 어깨 통증과 저항 없이 팔 되돌리기",
+            ],
+          },
+          {
+            title: "앞에서 오는 저항을 줄이는 상체 자세",
+            items: [
+              "스케이트 드릴: 출수 후에도 미끄러지며 앞으로 가기",
+              "앞서 배운 출수·스트로크 타이밍과 연결",
+              "스트로크 타이밍, 상체 움직임, 출수 킥을 단계별로 잇기",
+            ],
+          },
+          {
+            title: "벽을 최대한 쓰는 턴 (사이드턴, 플립턴)",
+            items: [
+              "턴을 하는 이유: 스피드, 효율, 안전",
+              "사이드턴: 머리·손끝 위치, 시선, 손이 닿을 때와 벽을 밀 때",
+              "사이드턴: 하체(무릎)를 상체(배꼽) 쪽으로 가져와 교차 회전",
+              "플립턴: 머리·손 위치, 시선, 벽과의 거리",
+              "플립턴: 상체(머리·가슴)를 하체(무릎) 쪽으로 접어 회전",
+              "벽을 민 뒤 저항이 생기는 동작과, 저항 없이 나가는 자세 비교",
+            ],
+          },
+        ],
       },
     ],
   },

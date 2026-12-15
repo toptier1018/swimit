@@ -421,6 +421,15 @@ const getFirstTrainingScheduleClass = (): ClassItem | null => {
   return training[0] ?? null;
 };
 
+const getFirstIntensiveScheduleClass = (): ClassItem | null => {
+  const intensive = sortClassesByDate(
+    getActiveClasses().filter(
+      (item) => item.specialClass?.specialType === "intensive-3h",
+    ),
+  );
+  return intensive[0] ?? null;
+};
+
 /** 사전예약(결제 없음)이 열린 첫 일정 — 없으면 다가오는 1월 일정 */
 const getFirstAdvanceScheduleClass = (): ClassItem | null => {
   const active = getActiveClasses();
@@ -484,6 +493,13 @@ const INTENSIVE_STROKE_ICON: Record<string, string> = {
   턴: "🔄",
   배영: "🏊",
 };
+
+/** 일정·선택 카드 클래스명 바로 아래 1줄 안내 */
+const CLASS_TYPE_HINT = {
+  special: "코치가 내 자세를 직접 확인하고 교정",
+  training: "배운 동작을 드릴로 반복하는 그룹 훈련",
+  intensive: "영법 교정 2시간 + 출발·턴 연결 1시간",
+} as const;
 
 /** 일정 카드용 스타트·턴 안내 — 다른 클래스 카드와 비슷한 크기 */
 const StartTurnSpecialBlock = ({
@@ -645,8 +661,8 @@ const TrainingSpecialBlock = ({
         {(option?.icon ? `${option.icon} ` : "") +
           (option?.name || TRAINING_CLASS_NAME)}
       </p>
-      <p className="mt-0.5 text-xs leading-5 text-gray-600">
-        코치 직접 입수 · 저항을 줄이는 반복 훈련
+      <p className="mt-0.5 break-keep text-xs leading-5 text-gray-600">
+        {CLASS_TYPE_HINT.training}
       </p>
       {advanceReservation ? (
         <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-950">
@@ -3199,6 +3215,40 @@ export default function SwimmingClassPage() {
     }, 120);
   };
 
+  /** 「장거리 집중반 일정 보기」— 장거리 집중이 있는 첫 일정 카드까지 이동 */
+  const scrollToIntensiveSchedules = (reason: string) => {
+    const firstIntensive = getFirstIntensiveScheduleClass();
+    console.log("[CTA] 장거리 집중반 일정으로 이동:", {
+      reason,
+      firstIntensiveId: firstIntensive?.id ?? null,
+      location: firstIntensive?.locationCode ?? null,
+      date: firstIntensive
+        ? `${firstIntensive.month}/${firstIntensive.dateNum}`
+        : null,
+    });
+
+    if (!firstIntensive) {
+      scrollToScheduleSection(`${reason}-fallback`);
+      return;
+    }
+
+    setSelectedScheduleRegion("");
+    setCalendarYear(firstIntensive.year);
+    setCalendarMonth(firstIntensive.month);
+    setSelectedClass(String(firstIntensive.id));
+
+    window.setTimeout(() => {
+      const target = document.getElementById(
+        `schedule-class-${firstIntensive.id}`,
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      scrollToScheduleSection(`${reason}-missing-card`);
+    }, 120);
+  };
+
   /** 「사전 예약 일정 보기」— 사전예약 가능(또는 다가오는) 첫 일정으로 이동 */
   const scrollToFirstAdvanceSchedule = (reason: string) => {
     const firstAdvance = getFirstAdvanceScheduleClass();
@@ -4820,6 +4870,12 @@ export default function SwimmingClassPage() {
                             );
                             scrollToTrainingSchedules("fishtank-hero");
                           }}
+                          onViewIntensiveSchedule={() => {
+                            console.log(
+                              "[수업비교] fishtank 히어로 → 장거리 집중반 일정",
+                            );
+                            scrollToIntensiveSchedules("fishtank-hero");
+                          }}
                         />
                       ) : (
                         <>
@@ -5190,6 +5246,10 @@ export default function SwimmingClassPage() {
                   onViewTrainingSchedule={() => {
                     console.log("[수업비교] 클리닉 랜딩 → 훈련반 일정");
                     scrollToTrainingSchedules("clinic-landing");
+                  }}
+                  onViewIntensiveSchedule={() => {
+                    console.log("[수업비교] 클리닉 랜딩 → 장거리 집중반 일정");
+                    scrollToIntensiveSchedules("clinic-landing");
                   }}
                 />
               ) : null}
@@ -5685,6 +5745,9 @@ export default function SwimmingClassPage() {
                                   <p className="mt-2 text-sm font-bold text-blue-800">
                                     영법별 장거리 집중 특강
                                   </p>
+                                  <p className="mt-0.5 break-keep text-xs leading-5 text-blue-800/80">
+                                    {CLASS_TYPE_HINT.intensive}
+                                  </p>
                                   <p className="text-sm font-semibold text-blue-900">{classItem.specialClass.timeLabel}</p>
                                   {hasNovemberOpenDiscount(classItem) &&
                                   !isFishtankEntry ? (
@@ -5769,20 +5832,8 @@ export default function SwimmingClassPage() {
                                         {(option.icon || INTENSIVE_STROKE_ICON[option.key] || "") + " "}
                                         {option.name}
                                       </p>
-                                      <p className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-semibold leading-4 text-blue-900">
-                                        {option.flow.split(" → ").map((step, index) => (
-                                          <span
-                                            key={`${option.key}-${step}`}
-                                            className="inline-flex items-center gap-1"
-                                          >
-                                            {index > 0 ? (
-                                              <span className="text-blue-300" aria-hidden>
-                                                →
-                                              </span>
-                                            ) : null}
-                                            {step}
-                                          </span>
-                                        ))}
+                                      <p className="mt-0.5 break-keep text-xs leading-5 text-gray-600">
+                                        {CLASS_TYPE_HINT.intensive}
                                       </p>
                                     </div>
                                   ))}
@@ -5882,6 +5933,9 @@ export default function SwimmingClassPage() {
                               </div>
                               <p className="ml-7 text-sm sm:text-[15px] font-semibold leading-6 text-blue-700">
                                 수영 특강 일정
+                              </p>
+                              <p className="ml-7 mt-0.5 break-keep text-xs leading-5 text-blue-800/80">
+                                {CLASS_TYPE_HINT.special}
                               </p>
                               <div className="ml-0 mt-2 space-y-1.5 sm:ml-7">
                                 {classItem.scheduleSummaryLines.map((line) => (
@@ -7631,31 +7685,16 @@ export default function SwimmingClassPage() {
                                             ? `${intensiveOption.icon || INTENSIVE_STROKE_ICON[stroke] || ""} ${intensiveOption.name}`
                                             : `${catalog.icon} ${catalog.label}`}
                                         </div>
-                                        <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          {intensiveOption ? (
-                                            <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-semibold leading-4 text-blue-900 sm:text-sm sm:leading-5">
-                                              {intensiveOption.flow
-                                                .split(" → ")
-                                                .map((step, index) => (
-                                                  <span
-                                                    key={`${stroke}-${step}`}
-                                                    className="inline-flex items-center gap-1"
-                                                  >
-                                                    {index > 0 ? (
-                                                      <span
-                                                        className="text-blue-300"
-                                                        aria-hidden
-                                                      >
-                                                        →
-                                                      </span>
-                                                    ) : null}
-                                                    {step}
-                                                  </span>
-                                                ))}
-                                            </p>
-                                          ) : (
-                                            catalog.description
-                                          )}
+                                        <div className="mt-2 break-keep text-sm leading-5 text-gray-600">
+                                          {intensiveOption &&
+                                          selectedScheduleForPayment
+                                            ?.specialClass?.specialType ===
+                                            "intensive-3h"
+                                            ? CLASS_TYPE_HINT.intensive
+                                            : intensiveOption
+                                              ? intensiveOption.short ||
+                                                intensiveOption.flow
+                                              : CLASS_TYPE_HINT.special}
                                         </div>
                                         {intensiveOption ? (
                                           <div className="mt-2 space-y-0.5">
@@ -7931,11 +7970,8 @@ export default function SwimmingClassPage() {
                                           {(option?.icon || "🏊") + " "}
                                           {option?.name || TRAINING_CLASS_NAME}
                                         </div>
-                                        <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          한 가지 영법 집중 체화 훈련
-                                        </div>
-                                        <div className="mt-1 text-sm leading-5 text-gray-600">
-                                          저항을 줄이는 반복 훈련
+                                        <div className="mt-2 break-keep text-sm leading-5 text-gray-600">
+                                          {CLASS_TYPE_HINT.training}
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel

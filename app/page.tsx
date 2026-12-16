@@ -497,7 +497,7 @@ const INTENSIVE_STROKE_ICON: Record<string, string> = {
 /** 일정·선택 카드 클래스명 바로 아래 1줄 안내 */
 const CLASS_TYPE_HINT = {
   special: "코치가 내 자세를 직접 확인하고 교정",
-  training: "배운 동작을 드릴로 반복하는 그룹 훈련",
+  training: "단계별 드릴을 교정하고 반복하는 훈련시스템",
   intensive: "영법 교정 2시간 + 출발·턴 연결 1시간",
 } as const;
 

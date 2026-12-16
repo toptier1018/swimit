@@ -101,7 +101,7 @@ export function ProgramFitCompareSection({
             맞춤 교정부터 출발·턴까지 장거리를 목표로 합니다
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 총 3시간</li>
+            <li>· 초·중·상급자</li>
             <li>· 저항 교정 2시간</li>
             <li>· 출발·턴 연결 1시간</li>
           </ul>

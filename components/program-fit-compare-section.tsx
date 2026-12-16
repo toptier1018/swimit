@@ -76,7 +76,7 @@ export function ProgramFitCompareSection({
             영법에 맞는 드릴을 단계별로 익히고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 2시간</li>
+            <li>· 중급·상급자 추천</li>
             <li>· 단계별 핵심 드릴 연습</li>
             <li>· 수준별 반복 훈련 중심</li>
           </ul>

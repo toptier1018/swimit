@@ -4892,9 +4892,14 @@ export default function SwimmingClassPage() {
                                 힘이 부족해서가 아닐 수 있습니다.
                               </span>
                             </h3>
-                            <p className="text-sm sm:text-[17px] font-medium text-gray-800 leading-6 sm:leading-7 break-keep">
-                              물은 공기보다 약 800배 저항이 높습니다.
-                            </p>
+                            <img
+                              src="/water-density-800.jpg"
+                              alt="연구 자료: 물은 공기보다 밀도가 약 800배 높습니다"
+                              className="h-auto w-full rounded-lg border border-slate-200 bg-white"
+                              onLoad={() => {
+                                console.log("[홈] 물 밀도 연구 사진 표시");
+                              }}
+                            />
                             <p className="text-sm sm:text-[17px] font-medium text-gray-800 leading-6 sm:leading-7 break-keep">
                               스윔잇은 수중 촬영으로 내 몸에서{" "}
                               <span className="font-bold text-blue-700">
@@ -4962,9 +4967,14 @@ export default function SwimmingClassPage() {
                                 힘이 부족해서가 아닐 수 있습니다.
                               </span>
                             </h3>
-                            <p className="text-sm sm:text-[16px] font-medium text-gray-800 leading-6 sm:leading-[1.7] break-keep">
-                              물은 공기보다 약 800배 저항이 높습니다.
-                            </p>
+                            <img
+                              src="/water-density-800.jpg"
+                              alt="연구 자료: 물은 공기보다 밀도가 약 800배 높습니다"
+                              className="h-auto w-full rounded-lg border border-slate-200 bg-white"
+                              onLoad={() => {
+                                console.log("[홈] 물 밀도 연구 사진 표시");
+                              }}
+                            />
                             <p className="text-sm sm:text-[16px] font-medium text-gray-800 leading-6 sm:leading-[1.7] break-keep">
                               스윔잇은 수중 촬영으로 내 몸에서{" "}
                               <span className="font-bold text-blue-700">

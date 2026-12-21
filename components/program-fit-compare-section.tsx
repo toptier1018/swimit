@@ -79,6 +79,7 @@ export function ProgramFitCompareSection({
             <li>· 중급·상급자 추천</li>
             <li>· 단계별 핵심 드릴 연습</li>
             <li>· 수준별 반복 훈련 중심</li>
+            <li>· 오리발 착용 가능</li>
           </ul>
           <Button
             type="button"

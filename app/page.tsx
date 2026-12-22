@@ -5228,7 +5228,8 @@ export default function SwimmingClassPage() {
                       </div>
 
                       <p className="text-sm sm:text-[15px] leading-6 text-gray-700">
-                        수영이 빠르게 달라질 수 있는 이유는{" "}
+                        수영이 빠르게 달라질 수 있는 이유는
+                        <br />
                         <span className="font-bold text-red-600">
                           저항을 줄이는 데서
                         </span>{" "}

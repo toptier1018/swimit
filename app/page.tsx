@@ -1443,7 +1443,8 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   // 25: 강남 11/15 취소 — TIMETABLE 보관만 (목록 미노출)
   26: TIMETABLE_MOKDONG_SEPTEMBER, // 11/22 목동
   27: TIMETABLE_DONGTAN_INTENSIVE, // 11/29 동탄 3시간 집중 (진단 없음)
-  33: TIMETABLE_DAEGU_JANUARY, // 1/9 대구 (자유형·접영, 평영·진단 없음)
+  // 33: 대구 1/9 취소 — TIMETABLE 보관만 (목록 미노출)
+  // 33: TIMETABLE_DAEGU_JANUARY,
   28: TIMETABLE_BUSAN_JANUARY, // 1/10 부산 (특강+진단)
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
   37: TIMETABLE_SONGPA_JANUARY, // 1/23 송파 (12/19와 동일 시간·영법, 진단 없음)
@@ -2294,6 +2295,9 @@ export default function SwimmingClassPage() {
       "[특강일정] 동탄 12/27 일정 취소 — 신청 목록에서 제외, 신규 결제·신청 중단",
     );
     console.log(
+      "[특강일정] 대구 1/9 일정 취소 — 신청 목록에서 제외, 신규 결제·신청 중단",
+    );
+    console.log(
       "[특강일정] 목동 10/18 진단 프로그램 미운영 — 특강+스타트·턴만 모집",
     );
     console.log(
@@ -2317,7 +2321,7 @@ export default function SwimmingClassPage() {
       removed: "대구 12/5·부산 12/6 취소 → 1월로 변경",
     });
     console.log("[특강일정] 1월 일정 추가", {
-      "대구 1/9": "특강만 16:30~18:30 · 자유형·접영 (평영·진단 제외)",
+      "대구 1/9": "일정 취소 (모집 중단)",
       "부산 1/10": "특강+훈련반 14:00~16:00 · 진단 미운영",
       "은평 1/16":
         "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
@@ -8789,6 +8793,20 @@ export default function SwimmingClassPage() {
                             title: "신청할 수 없는 일정",
                             description:
                               "12월 27일 동탄 일정은 취소되었습니다.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+
+                        if (/\[대구 1\/9\]/.test(selectedTimeSlot?.name || "")) {
+                          console.warn(
+                            "[특강일정] 대구 1/9 취소 일정 신청 차단:",
+                            selectedTimeSlot?.name,
+                          );
+                          toast({
+                            title: "신청할 수 없는 일정",
+                            description:
+                              "1월 9일 대구 일정은 취소되었습니다.",
                             variant: "destructive",
                           });
                           return;

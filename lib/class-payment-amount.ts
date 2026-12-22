@@ -32,6 +32,12 @@ export function resolveClassBasePaymentAmount(
     return null;
   }
 
+  // 대구 1/9 일정 취소 — 신규 카드결제 거부 (기존 결제 후처리는 별도)
+  if (/\[대구 1\/9\]/.test(name)) {
+    console.warn("[금액검증] 대구 1/9 일정 취소 — 결제 거부:", name);
+    return null;
+  }
+
   // 저항 진단 프로그램 — 정상가 40,000원 (2027-01 이후 신규는 금액 산출 거부)
   if (/진단/.test(name)) {
     if (!assertDiagnosisNewBookingAllowed(name).ok) {

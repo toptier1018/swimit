@@ -72,6 +72,16 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (/\[대구 1\/9\]|대구1\/9/.test(`${classKey} ${classLabel}`)) {
+      console.warn("[Google Sheets API] 대구 1/9 일정 취소 — 신규 신청 거절:", {
+        classKey,
+        클래스: classLabel,
+      });
+      return NextResponse.json(
+        { success: false, error: "1월 9일 대구 일정은 취소되어 신청할 수 없습니다." },
+        { status: 400 },
+      );
+    }
     const diagnosisClassHint = classKey || classLabel;
     const diagnosisGate = assertDiagnosisNewBookingAllowed(diagnosisClassHint);
     if (!diagnosisGate.ok) {

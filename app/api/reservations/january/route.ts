@@ -74,6 +74,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (/\[대구 1\/9\]|대구1\/9/.test(data.classKey)) {
+      console.warn("[1월사전등록] 대구 1/9 취소 일정 신청 거절:", data.classKey);
+      return NextResponse.json(
+        { error: "1월 9일 대구 일정은 취소되어 신청할 수 없습니다." },
+        { status: 400 },
+      );
+    }
+
     const diagnosisGate = assertDiagnosisNewBookingAllowed(data.classKey);
     if (!diagnosisGate.ok) {
       console.warn("[1월사전등록] 진단 신규 종료 — API 거절:", data.classKey);

@@ -1092,33 +1092,15 @@ const TIMETABLE_DONGTAN_AUGUST: TimetableRow[] = [
   },
 ];
 
-/** 동탄 1/31 장거리 집중(3시간) — 진단 미운영(2027-01~) */
+/** 동탄 1/31 — 다른 1월 특강과 같은 2시간 특강 + 훈련반 · 진단 미운영 */
 const TIMETABLE_DONGTAN_JANUARY: TimetableRow[] = [
   {
     session: "1부 특강",
-    time: "14:00 ~ 17:00",
+    time: "14:00 ~ 16:00",
     lanes: [
-      {
-        lane: UNASSIGNED_LANE,
-        title: "자유형",
-        price:
-          CLASS_SCHEDULES.find((item) => item.id === 35)?.specialClass?.price ??
-          115000,
-      },
-      {
-        lane: UNASSIGNED_LANE,
-        title: "평영",
-        price:
-          CLASS_SCHEDULES.find((item) => item.id === 35)?.specialClass?.price ??
-          115000,
-      },
-      {
-        lane: UNASSIGNED_LANE,
-        title: "접영",
-        price:
-          CLASS_SCHEDULES.find((item) => item.id === 35)?.specialClass?.price ??
-          115000,
-      },
+      { lane: UNASSIGNED_LANE, title: "자유형", price: 80000 },
+      { lane: UNASSIGNED_LANE, title: "평영", price: 80000 },
+      { lane: UNASSIGNED_LANE, title: "접영", price: 80000 },
     ],
   },
 ];
@@ -1449,7 +1431,7 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
   37: TIMETABLE_SONGPA_JANUARY, // 1/23 송파 (12/19와 동일 시간·영법, 진단 없음)
   34: TIMETABLE_MOKDONG_OCTOBER_NO_DIAGNOSIS, // 1/24 목동 특강+훈련반 (진단 없음)
-  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 3시간 집중 (진단 미운영)
+  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 2시간 특강+훈련반 (진단 미운영)
   // 29: 은평 12/12 취소 — TIMETABLE 보관만 (목록 미노출)
   // 29: TIMETABLE_EUNPYEONG_DECEMBER,
   30: TIMETABLE_SONGPA_DECEMBER, // 12/19 송파 (특강+진단)
@@ -2329,7 +2311,7 @@ export default function SwimmingClassPage() {
         "특강+훈련반 17:15~19:15 · 자유형·평영·접영 (12/19와 동일 시간·영법, 진단 미운영) · 사전등록 할인",
       "목동 1/24": "특강+훈련반 14:00~16:00 · 진단 미운영 · 사전등록 할인",
       "동탄 1/31":
-        "영법별 장거리 집중 14:00~17:00 · 115,000원 + 훈련반 14:00~16:00(2시간) · 진단 미운영",
+        "특강+훈련반 14:00~16:00 · 80,000원 · 자유형·평영·접영 · 진단 미운영",
       diagnosisCutoff:
         DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
       advance:

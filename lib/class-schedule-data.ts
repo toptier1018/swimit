@@ -195,7 +195,7 @@ export const DONGTAN_DEC27_INTENSIVE: SpecialClassInfo = {
     "12월 27일 동탄은 영법별 장거리 집중 특강과 2시간 저항 진단 프로그램을 함께 운영합니다.",
 };
 
-/** 동탄 1/31 영법별 장거리 집중(3시간) + 저항제로 훈련반(2시간) — 진단 미운영(2027-01~) */
+/** 동탄 1/31은 다른 1월 특강과 같은 2시간 특강 + 훈련반으로 운영 — 장거리 집중 설정은 쓰지 않음 */
 export const DONGTAN_JAN31_INTENSIVE: SpecialClassInfo = {
   ...DONGTAN_INTENSIVE_3H,
   summary:
@@ -661,14 +661,12 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     venue: "스윔스튜디오제이",
     address:
       "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots:
-      "장거리 집중 자유형 14·평영·접영 각 7명 · 훈련반 14명 (진단 미운영)",
+    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 (진단 미운영)",
     scheduleSummaryLines: [
-      "영법별 장거리 집중 특강 · 14:00~17:00 · 115,000원(사전예약 110,000원)",
-      "1부 저항제로 훈련반 · 14:00~16:00(2시간) · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 7",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
     ],
-    badge: "SPECIAL + 훈련반",
-    specialClass: DONGTAN_JAN31_INTENSIVE,
+    badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
   },
 ];
@@ -789,7 +787,7 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[목동 1/24] 1부 특강 접영": 14,
   "[목동 1/24] 1부 진단": 0,
   "[목동 1/24] 1부 특강 훈련": TRAINING_CAPACITY,
-  // 동탄 1/31 영법별 장거리 집중(3시간) + 훈련반(2시간) · 진단 신규 모집 중단
+  // 동탄 1/31 2시간 특강 + 훈련반 · 진단 신규 모집 중단
   "[동탄 1/31] 1부 특강 자유형": 14,
   "[동탄 1/31] 1부 특강 평영": 7,
   "[동탄 1/31] 1부 특강 접영": 7,

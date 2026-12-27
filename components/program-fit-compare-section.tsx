@@ -21,7 +21,10 @@ export function ProgramFitCompareSection({
   className = "",
   id = "program-fit-section",
 }: ProgramFitCompareSectionProps) {
-  console.log("[수업비교] 나에게 맞는 수업은? 섹션 표시");
+  console.log("[수업비교] 나에게 맞는 수업은? 섹션 표시", {
+    clinicAdds: ["Before/After 촬영", "1:1 영상 피드백"],
+    trainingAdd: "수중 영법 영상 촬영 피드백",
+  });
 
   return (
     <section
@@ -54,6 +57,8 @@ export function ProgramFitCompareSection({
             <li>· 초·중급자 추천</li>
             <li>· 개인별 맞춤 저항 교정</li>
             <li>· 코치 1명 최대 7명</li>
+            <li>· Before/After 촬영</li>
+            <li>· 1:1 영상 피드백</li>
           </ul>
           <Button
             type="button"
@@ -80,6 +85,7 @@ export function ProgramFitCompareSection({
             <li>· 단계별 핵심 드릴 연습</li>
             <li>· 수준별 반복 훈련 중심</li>
             <li>· 오리발 착용 가능</li>
+            <li>· 수중 영법 영상 촬영 피드백</li>
           </ul>
           <Button
             type="button"

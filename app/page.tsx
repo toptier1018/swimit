@@ -3162,8 +3162,11 @@ export default function SwimmingClassPage() {
     setSelectedClass(String(firstStation.id));
 
     window.setTimeout(() => {
+      // 훈련반 첫 카드는 id가 training-schedule-start 로 붙는다
       const target = document.getElementById(
-        `schedule-class-${firstStation.id}`,
+        getFirstTrainingScheduleClass()?.id === firstStation.id
+          ? "training-schedule-start"
+          : `schedule-class-${firstStation.id}`,
       );
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "start" });

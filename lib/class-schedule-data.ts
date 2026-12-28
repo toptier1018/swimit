@@ -151,7 +151,7 @@ export const TRAINING_SPECIAL_FREESTYLE_SONGPA: SpecialClassInfo = {
  */
 export const DIAGNOSIS_STATION_NAME = "4영법 저항진단소";
 export const DIAGNOSIS_STATION_SESSION = "1부 진단";
-export const DIAGNOSIS_STATION_CAPACITY = 14;
+export const DIAGNOSIS_STATION_CAPACITY = 7;
 
 export type DiagnosisStationInfo = {
   name: string;
@@ -638,7 +638,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "헬스보이짐",
     address: "서울특별시 송파구 송파대로 260 제일 오피스텔 B1~B3",
-    spots: "영법 각 7명 · 훈련반 14명 · 저항진단소 14명",
+    spots: "영법 각 7명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
       "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
       "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 자유형",
@@ -658,7 +658,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "목동스포츠센터",
     address: "서울특별시 양천구 목동서로 130 목동스포츠센터",
-    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명 · 저항진단소 14명",
+    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
       "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
@@ -679,7 +679,7 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     venue: "스윔스튜디오제이",
     address:
       "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 · 저항진단소 14명",
+    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 7",
       "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",

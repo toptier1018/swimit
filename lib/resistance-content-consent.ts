@@ -1,5 +1,8 @@
 export const CLASS_VIDEO_CONSENT_VERSION = "class-video-consent-v2" as const;
 export const RESISTANCE_VIDEO_CONSENT_VERSION =
+  "resistance-video-content-consent-v3" as const;
+/** v3에서 「리포트 제공」 문구를 뺐다. v2 동의 기록은 계속 유효하다. */
+export const RESISTANCE_VIDEO_CONSENT_VERSION_V2 =
   "resistance-video-content-consent-v2" as const;
 export const RESISTANCE_PAYMENT_CONSENT_VERSION =
   "resistance-payment-content-consent-v1" as const;
@@ -15,6 +18,7 @@ export type VideoConsentKind = "class" | "resistance";
 export type VideoConsentVersion =
   | typeof CLASS_VIDEO_CONSENT_VERSION
   | typeof RESISTANCE_VIDEO_CONSENT_VERSION
+  | typeof RESISTANCE_VIDEO_CONSENT_VERSION_V2
   | typeof RESISTANCE_PAYMENT_CONSENT_VERSION
   | typeof LEGACY_RESISTANCE_CONTENT_CONSENT_VERSION;
 
@@ -32,6 +36,7 @@ export type ResistanceContentConsent = ContentConsent;
 const ALL_CONSENT_VERSIONS: readonly VideoConsentVersion[] = [
   CLASS_VIDEO_CONSENT_VERSION,
   RESISTANCE_VIDEO_CONSENT_VERSION,
+  RESISTANCE_VIDEO_CONSENT_VERSION_V2,
   RESISTANCE_PAYMENT_CONSENT_VERSION,
   LEGACY_RESISTANCE_CONTENT_CONSENT_VERSION,
 ];
@@ -82,7 +87,7 @@ export const VIDEO_CONSENT_COPY: Record<VideoConsentKind, VideoConsentCopy> = {
     ],
     purposes: [
       "회원님의 수영 자세 및 저항 분석",
-      "저항 진단 리포트 및 피드백 제공",
+      "영법 촬영 후 스윔잇 코치 피드백 제공",
       "수영 교육 콘텐츠 제작",
       "실제 저항 사례 및 수강 사례 소개",
       "스윔잇 저항 진단 프로그램 및 특강 소개",
@@ -129,6 +134,7 @@ export function isContentConsentVersion(
 export function isDiagnosisPaymentConsentVersion(value: unknown): boolean {
   return (
     value === RESISTANCE_VIDEO_CONSENT_VERSION ||
+    value === RESISTANCE_VIDEO_CONSENT_VERSION_V2 ||
     value === RESISTANCE_PAYMENT_CONSENT_VERSION ||
     value === LEGACY_RESISTANCE_CONTENT_CONSENT_VERSION
   );

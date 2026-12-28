@@ -135,10 +135,8 @@ import {
   TRAINING_DISPLAY_NAME,
   TRAINING_PRICE,
   TRAINING_SHEET_LABEL,
-  TRAINING_SPECIAL_FREESTYLE,
   toClassScheduleIsoDate,
   type ClassScheduleItem,
-  type DiagnosisStationInfo,
   type SpecialClassInfo,
 } from "@/lib/class-schedule-data";
 import {
@@ -612,133 +610,6 @@ const StartTurnSpecialBlock = ({
           ) : null}
         </>
       )}
-    </div>
-  );
-};
-
-/** 일정 카드용 — 저항제로 훈련반 (가격·정원 교정 특강과 분리) */
-const TrainingSpecialBlock = ({
-  offer = TRAINING_SPECIAL_FREESTYLE,
-  badge,
-  advanceReservation = false,
-  openDiscount = false,
-  openDiscountUntil = "12월 15일까지",
-}: {
-  offer?: SpecialClassInfo;
-  badge?: { label: string; tone: AvailabilityTone };
-  advanceReservation?: boolean;
-  openDiscount?: boolean;
-  openDiscountUntil?: string;
-}) => {
-  const option = offer.classes[0];
-  const listPrice = offer.price || TRAINING_PRICE;
-  const displayPrice =
-    advanceReservation || openDiscount
-      ? listPrice - DECEMBER_BENEFIT_AMOUNT
-      : listPrice;
-  console.log("[훈련반] 일정 카드 블록 표시", {
-    finsAllowed: true,
-    price: listPrice,
-    displayPrice,
-    advanceReservation,
-    openDiscount,
-    capacity: offer.capacity,
-  });
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-slate-700">
-            {offer.badgeEn || "TRAINING"}
-          </span>
-          <span className="text-[11px] font-semibold text-gray-500">
-            · 한 가지 영법 집중 체화
-          </span>
-        </div>
-        {badge ? (
-          <span className={getAvailabilityBadgeClassName(badge.tone)}>
-            {badge.label}
-          </span>
-        ) : null}
-      </div>
-      <p className="mt-1 text-sm font-bold text-gray-950">
-        {(option?.icon ? `${option.icon} ` : "") +
-          (option?.name || TRAINING_CLASS_NAME)}
-      </p>
-      <p className="mt-0.5 break-keep text-xs leading-5 text-gray-600">
-        {CLASS_TYPE_HINT.training}
-      </p>
-      {advanceReservation ? (
-        <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm leading-5 text-blue-950">
-          <strong className="font-bold">지금 결제 없이 등록</strong>
-          <span className="mt-0.5 block text-xs font-medium text-blue-800">
-            {openDiscountUntil}
-          </span>
-          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xs text-gray-400 line-through">
-              {listPrice.toLocaleString()}원
-            </span>
-            <span className="text-sm font-extrabold text-blue-800">
-              {displayPrice.toLocaleString()}원
-            </span>
-          </p>
-          <p className="mt-1 text-xs font-semibold text-blue-700">
-            5,000원 할인 혜택 · 나중에 결제 {displayPrice.toLocaleString()}원
-          </p>
-        </div>
-      ) : (
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          {openDiscount ? (
-            <span className="text-xs text-gray-400 line-through">
-              {listPrice.toLocaleString()}원
-            </span>
-          ) : null}
-          <span className="text-sm font-extrabold text-blue-800">
-            {displayPrice.toLocaleString()}원
-          </span>
-          <span className="text-xs text-gray-500">{offer.timeLabel}</span>
-          {openDiscount ? (
-            <span className="w-full text-[11px] font-semibold text-blue-700">
-              오픈 혜택 5,000원 할인 · {openDiscountUntil}
-            </span>
-          ) : null}
-        </p>
-      )}
-    </div>
-  );
-};
-
-/** 일정 카드용 — 4영법 저항진단소 */
-const DiagnosisStationBlock = ({
-  station,
-  badge,
-}: {
-  station: DiagnosisStationInfo;
-  badge: { label: string; tone: AvailabilityTone };
-}) => {
-  console.log("[저항진단소] 일정 카드 블록 표시", {
-    price: station.price,
-    time: station.timeLabel,
-    badge: badge.label,
-  });
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-slate-700">DIAGNOSIS</span>
-        <span className={getAvailabilityBadgeClassName(badge.tone)}>
-          {badge.label}
-        </span>
-      </div>
-      <p className="mt-1 text-sm font-bold text-gray-950">🔍 {station.name}</p>
-      <p className="mt-0.5 break-keep text-xs leading-5 text-gray-600">
-        {station.description}
-      </p>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-sm font-extrabold text-blue-800">
-          {station.price.toLocaleString()}원
-        </span>
-        <span className="text-xs text-gray-500">{station.timeLabel}</span>
-      </p>
     </div>
   );
 };
@@ -5896,26 +5767,6 @@ export default function SwimmingClassPage() {
                                 <div className="space-y-1 text-sm leading-6 text-gray-700">
                                   <p>{classItem.specialClass.summary}</p>
                                 </div>
-                                {classItem.addonSpecialClass?.specialType ===
-                                "training-2h" ? (
-                                  <div className="space-y-2">
-                                    <TrainingSpecialBlock
-                                      offer={classItem.addonSpecialClass}
-                                      advanceReservation={isDecOrJanAdvanceOpen(
-                                        classItem,
-                                      )}
-                                      openDiscount={hasDecOrJanOpenDiscount(
-                                        classItem,
-                                      )}
-                                      openDiscountUntil={getAdvanceDiscountUntilHint(
-                                        classItem,
-                                      )}
-                                      badge={getAvailabilityBadge(
-                                        getTrainingEnrollmentKey(classItem),
-                                      )}
-                                    />
-                                  </div>
-                                ) : null}
                               </div>
                             ) : (
                               <>
@@ -6021,39 +5872,6 @@ export default function SwimmingClassPage() {
                                   advanceReservation={isDecOrJanAdvanceOpen(classItem)}
                                   badge={getAvailabilityBadge(
                                     getStartTurnEnrollmentKey(classItem),
-                                  )}
-                                />
-                              </div>
-                            ) : null}
-                            {classItem.addonSpecialClass?.specialType ===
-                            "training-2h" ? (
-                              <div className="mb-4 space-y-2">
-                                <TrainingSpecialBlock
-                                  offer={classItem.addonSpecialClass}
-                                  advanceReservation={isDecOrJanAdvanceOpen(
-                                    classItem,
-                                  )}
-                                  openDiscount={hasDecOrJanOpenDiscount(
-                                    classItem,
-                                  )}
-                                  openDiscountUntil={getAdvanceDiscountUntilHint(
-                                    classItem,
-                                  )}
-                                  badge={getAvailabilityBadge(
-                                    getTrainingEnrollmentKey(classItem),
-                                  )}
-                                />
-                              </div>
-                            ) : null}
-                            {classItem.diagnosisStation ? (
-                              <div className="mb-4">
-                                <DiagnosisStationBlock
-                                  station={classItem.diagnosisStation}
-                                  badge={getAvailabilityBadge(
-                                    makeDiagnosisEnrollmentKey(
-                                      classItem.id,
-                                      DIAGNOSIS_STATION_SESSION,
-                                    ),
                                   )}
                                 />
                               </div>

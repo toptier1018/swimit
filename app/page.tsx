@@ -1921,6 +1921,11 @@ const getClassAvailabilityBadge = (
     };
   }
 
+  // 저항진단소는 마감 문구 대신 실제 접수 상태만 표시
+  if (resolveDiagnosisStation(className)) {
+    return { label: "예약 가능", isWaitlist: false, remaining, tone: "info" };
+  }
+
   // 잔여 자리 수와 관계없이 문구는 3가지만 사용: 잔여소수 / 곧마감 / 마감임박
   const label = pickStableScarcityLabel(className, remaining);
   const tone: AvailabilityTone =

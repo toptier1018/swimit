@@ -114,6 +114,7 @@ import { DIAGNOSIS_BASE_AMOUNT } from "@/lib/class-payment-amount";
 import {
   CLASS_SCHEDULES,
   DEFAULT_WAITLIST_THRESHOLD,
+  DIAGNOSIS_STATION_SESSION,
   DIAGNOSIS_WAITLIST_THRESHOLD,
   DEFAULT_WAITLIST_THRESHOLDS_BY_CLASS,
   getStartTurnEnrollmentKey,
@@ -123,6 +124,7 @@ import {
   isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  resolveDiagnosisStation,
   START_TURN_CAPACITY,
   START_TURN_DISPLAY_NAME,
   START_TURN_SESSION,
@@ -136,6 +138,7 @@ import {
   TRAINING_SPECIAL_FREESTYLE,
   toClassScheduleIsoDate,
   type ClassScheduleItem,
+  type DiagnosisStationInfo,
   type SpecialClassInfo,
 } from "@/lib/class-schedule-data";
 import {
@@ -705,6 +708,41 @@ const TrainingSpecialBlock = ({
   );
 };
 
+/** 일정 카드용 — 4영법 저항진단소 */
+const DiagnosisStationBlock = ({
+  station,
+  badge,
+}: {
+  station: DiagnosisStationInfo;
+  badge: { label: string; tone: AvailabilityTone };
+}) => {
+  console.log("[저항진단소] 일정 카드 블록 표시", {
+    price: station.price,
+    time: station.timeLabel,
+    badge: badge.label,
+  });
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-slate-700">DIAGNOSIS</span>
+        <span className={getAvailabilityBadgeClassName(badge.tone)}>
+          {badge.label}
+        </span>
+      </div>
+      <p className="mt-1 text-sm font-bold text-gray-950">🔍 {station.name}</p>
+      <p className="mt-0.5 break-keep text-xs leading-5 text-gray-600">
+        {station.description}
+      </p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-sm font-extrabold text-blue-800">
+          {station.price.toLocaleString()}원
+        </span>
+        <span className="text-xs text-gray-500">{station.timeLabel}</span>
+      </p>
+    </div>
+  );
+};
+
 /** 진단 1만원 쿠폰 혜택 종료 — 배너 미표시 */
 const DiagnosisCouponBanner = () => null;
 
@@ -928,6 +966,10 @@ const getAlimtalkClassLabel = (slot: {
   const diagnosisName = slot.name.match(
     /^(\[[^\]]+\])\s+(\d+부)\s*(?:저항\s*)?진단(?:\s*프로그램)?$/,
   );
+  const station = resolveDiagnosisStation(slot.name);
+  if (diagnosisName && station) {
+    return `${diagnosisName[1]} ${diagnosisName[2]} ${station.name}`;
+  }
   if (diagnosisName) {
     return `${diagnosisName[1]} ${diagnosisName[2]} 저항 진단 프로그램`;
   }
@@ -1092,7 +1134,7 @@ const TIMETABLE_DONGTAN_AUGUST: TimetableRow[] = [
   },
 ];
 
-/** 동탄 1/31 — 다른 1월 특강과 같은 2시간 특강 + 훈련반 · 진단 미운영 */
+/** 동탄 1/31 — 다른 1월 특강과 같은 2시간 특강 + 훈련반 (저항진단소는 일정의 diagnosisStation) */
 const TIMETABLE_DONGTAN_JANUARY: TimetableRow[] = [
   {
     session: "1부 특강",
@@ -1372,7 +1414,7 @@ const TIMETABLE_SONGPA_DECEMBER: TimetableRow[] = [
   },
 ];
 
-/** 헬스보이짐 1/23 (송파) — 12/19와 동일 시간·영법 · 진단 미운영(2027-01~) */
+/** 헬스보이짐 1/23 (송파) — 12/19와 동일 시간·영법 (저항진단소는 일정의 diagnosisStation) */
 const TIMETABLE_SONGPA_JANUARY: TimetableRow[] = [
   {
     session: "1부 특강",
@@ -1432,7 +1474,7 @@ const TIMETABLE_BY_CLASS_ID: Record<number, TimetableRow[]> = {
   36: TIMETABLE_EUNPYEONG_DECEMBER, // 1/16 은평 (12/12와 동일 · 특강+스타트, 진단 없음)
   37: TIMETABLE_SONGPA_JANUARY, // 1/23 송파 (12/19와 동일 시간·영법, 진단 없음)
   34: TIMETABLE_MOKDONG_OCTOBER_NO_DIAGNOSIS, // 1/24 목동 특강+훈련반 (진단 없음)
-  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 2시간 특강+훈련반 (진단 미운영)
+  35: TIMETABLE_DONGTAN_JANUARY, // 1/31 동탄 2시간 특강+훈련반
   // 29: 은평 12/12 취소 — TIMETABLE 보관만 (목록 미노출)
   // 29: TIMETABLE_EUNPYEONG_DECEMBER,
   30: TIMETABLE_SONGPA_DECEMBER, // 12/19 송파 (특강+진단)
@@ -1589,6 +1631,21 @@ const getDiagnosisOfferingForClass = (
     isDiagnosisNewBookingBlockedForSchedule(scheduleItem)
   ) {
     return null;
+  }
+
+  const station = scheduleItem?.diagnosisStation;
+  if (station) {
+    return {
+      classId,
+      session: DIAGNOSIS_STATION_SESSION,
+      time: station.timeLabel.replace("~", " ~ "),
+      price: station.price,
+      lanes: [],
+      enrollmentKey: makeDiagnosisEnrollmentKey(
+        classId,
+        DIAGNOSIS_STATION_SESSION,
+      ),
+    };
   }
 
   if (isDongtanDualProductClass(classId)) {
@@ -2312,14 +2369,14 @@ export default function SwimmingClassPage() {
       "은평 1/16":
         "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
       "송파 1/23":
-        "특강+훈련반 17:15~19:15 · 자유형·평영·접영 (12/19와 동일 시간·영법, 진단 미운영) · 사전등록 할인",
-      "목동 1/24": "특강+훈련반 14:00~16:00 · 진단 미운영 · 사전등록 할인",
+        "특강+훈련반+저항진단소 17:15~19:15 · 자유형·평영·접영 (12/19와 동일 시간·영법) · 사전등록 할인",
+      "목동 1/24": "특강+훈련반+저항진단소 14:00~16:00 · 사전등록 할인",
       "동탄 1/31":
-        "특강+훈련반 14:00~16:00 · 80,000원 · 자유형·평영·접영 · 진단 미운영",
+        "특강+훈련반+저항진단소 14:00~16:00 · 80,000원 · 자유형·평영·접영",
       diagnosisCutoff:
         DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
       advance:
-        "사전등록(결제 없음) · 12/12~12/15 결제 시 5,000원 할인 · 2027-01부터 진단 신규 불가",
+        "사전등록(결제 없음) · 12/12~12/15 결제 시 5,000원 할인 · 2027-01부터 진단 신규 불가 (4영법 저항진단소 운영 일정 제외)",
     });
     console.log("[특강일정] 스타트·턴 연결 특강(1부·별도 정원)", {
       dates: CLASS_SCHEDULES.filter(
@@ -3373,7 +3430,8 @@ export default function SwimmingClassPage() {
       date: selectedScheduleClass.date,
       preferDiagnosis: isFishtankEntry,
     });
-    if (isFishtankEntry) {
+    // 저항진단소가 있는 일정은 특강·훈련반·진단소 중 직접 고르게 한다
+    if (isFishtankEntry && !selectedScheduleClass.diagnosisStation) {
       openScheduleRegistration(selectedScheduleClass, true);
     } else {
       openScheduleRegistration(selectedScheduleClass, false);
@@ -3576,7 +3634,7 @@ export default function SwimmingClassPage() {
       isWaitlist: isFull,
       available: !isFull,
       productType: "diagnosis",
-      productName: product.name,
+      productName: schedule?.diagnosisStation?.name ?? product.name,
       strokes: [],
     });
     setStep(3);
@@ -5982,6 +6040,19 @@ export default function SwimmingClassPage() {
                                 />
                               </div>
                             ) : null}
+                            {classItem.diagnosisStation ? (
+                              <div className="mb-4">
+                                <DiagnosisStationBlock
+                                  station={classItem.diagnosisStation}
+                                  badge={getAvailabilityBadge(
+                                    makeDiagnosisEnrollmentKey(
+                                      classItem.id,
+                                      DIAGNOSIS_STATION_SESSION,
+                                    ),
+                                  )}
+                                />
+                              </div>
+                            ) : null}
                               </>
                             )}
 
@@ -7184,7 +7255,7 @@ export default function SwimmingClassPage() {
                           : selectedProductType === "zero"
                             ? "영법 1개를 선택해주세요."
                             : selectedClassDiagnosis
-                              ? "두가지 프로그램 중 하나를 선택해주세요."
+                              ? "원하는 프로그램 하나를 선택해주세요."
                               : "신청 시에는 원하시는 영법만 선택해주세요."}
                       </p>
                     </div>
@@ -7576,7 +7647,8 @@ export default function SwimmingClassPage() {
 
                         return (
                           <div className="space-y-4">
-                            {selectedClassDiagnosis ? (
+                            {selectedClassDiagnosis &&
+                            !selectedScheduleForPayment?.diagnosisStation ? (
                               <p className="text-xs leading-5 text-gray-600 sm:text-sm">
                                 진단은 어항샷 분석, 제로는 Before/After 수중
                                 촬영 교정입니다.
@@ -7799,6 +7871,8 @@ export default function SwimmingClassPage() {
                                 (() => {
                                   const diagnosisProduct =
                                     PRODUCT_CATALOG.diagnosis;
+                                  const station =
+                                    selectedScheduleForPayment?.diagnosisStation;
                                   const classKey =
                                     selectedClassDiagnosis.enrollmentKey;
                                   const availabilityBadge =
@@ -7836,11 +7910,12 @@ export default function SwimmingClassPage() {
                                     >
                                       <div>
                                         <div className="text-base font-bold text-gray-900">
-                                          🔍 저항 진단 프로그램
+                                          🔍{" "}
+                                          {station?.name ?? "저항 진단 프로그램"}
                                         </div>
                                         <div className="mt-2 text-sm leading-5 text-gray-600">
-                                          4영법 촬영 · 2영법 어항샷 · 1영법
-                                          분석리포트 · 자유수영 2시간
+                                          {station?.description ??
+                                            "4영법 촬영 · 2영법 어항샷 · 1영법 분석리포트 · 자유수영 2시간"}
                                         </div>
                                         <div className="mt-2">
                                           <ProductPriceLabel
@@ -7863,6 +7938,7 @@ export default function SwimmingClassPage() {
                                                 : selectedClassDiagnosis.price
                                             }
                                             originalPrice={
+                                              station?.price ??
                                               diagnosisProduct.originalPrice
                                             }
                                             badge={diagnosisProduct.priceBadge}
@@ -7874,7 +7950,9 @@ export default function SwimmingClassPage() {
                                           <span className="text-xs font-bold text-blue-700">
                                             {diagnosisOpenDiscount
                                               ? "오픈 혜택 · 진단 · 2시간"
-                                              : "진단 · 2시간"}
+                                              : station
+                                                ? "촬영 · 코치 피드백"
+                                                : "진단 · 2시간"}
                                           </span>
                                           <span
                                             className={getAvailabilityBadgeClassName(
@@ -8595,7 +8673,10 @@ export default function SwimmingClassPage() {
                                   원
                                 </div>
                               </>
-                            ) : selectedTimeSlot ? (
+                            ) : selectedTimeSlot &&
+                              !resolveDiagnosisStation(
+                                selectedTimeSlot.name,
+                              ) ? (
                               <div className="text-xs text-gray-400 line-through">
                                 {formatWon(
                                   selectedTimeSlot.productType === "diagnosis"

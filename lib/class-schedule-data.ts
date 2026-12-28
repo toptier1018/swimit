@@ -144,6 +144,35 @@ export const TRAINING_SPECIAL_FREESTYLE_SONGPA: SpecialClassInfo = {
   timeLabel: "17:15~19:15",
 };
 
+/**
+ * 4영법 저항진단소 — 영법 촬영 후 코치 피드백.
+ * 시트·정원·알림톡에는 기존 「진단」 값을 그대로 쓰고, 화면 이름과 가격만 구분한다.
+ * 2027년 진단 신규 종료 정책의 예외이며, 일정에 diagnosisStation이 있을 때만 접수한다.
+ */
+export const DIAGNOSIS_STATION_NAME = "4영법 저항진단소";
+export const DIAGNOSIS_STATION_SESSION = "1부 진단";
+export const DIAGNOSIS_STATION_CAPACITY = 14;
+
+export type DiagnosisStationInfo = {
+  name: string;
+  price: number;
+  timeLabel: string;
+  description: string;
+};
+
+export const DIAGNOSIS_STATION: DiagnosisStationInfo = {
+  name: DIAGNOSIS_STATION_NAME,
+  price: 30000,
+  timeLabel: "14:00~16:00",
+  description: "자유형·배영·평영·접영 촬영 후 스윔잇 코치 피드백 제공",
+};
+
+/** 송파 1/23 — 특강과 동일 시간대(17:15~19:15) */
+export const DIAGNOSIS_STATION_SONGPA: DiagnosisStationInfo = {
+  ...DIAGNOSIS_STATION,
+  timeLabel: "17:15~19:15",
+};
+
 const DONGTAN_INTENSIVE_3H_CLASSES: SpecialClassInfo["classes"] = [
   {
     key: "자유형",
@@ -240,6 +269,8 @@ export type ClassScheduleItem = {
    * (예: 스타트·턴 연결 특강 14:00~16:00, 회차 1부)
    */
   addonSpecialClass?: SpecialClassInfo;
+  /** 4영법 저항진단소 운영 일정에만 지정 */
+  diagnosisStation?: DiagnosisStationInfo;
 };
 
 export const CLASS_SCHEDULES: ClassScheduleItem[] = [
@@ -607,13 +638,15 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "헬스보이짐",
     address: "서울특별시 송파구 송파대로 260 제일 오피스텔 B1~B3",
-    spots: "영법 각 7명 · 훈련반 14명 (진단 미운영)",
+    spots: "영법 각 7명 · 훈련반 14명 · 저항진단소 14명",
     scheduleSummaryLines: [
       "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
       "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 4영법 저항진단소 · 17:15~19:15 · 30,000원",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE_SONGPA,
+    diagnosisStation: DIAGNOSIS_STATION_SONGPA,
   },
   {
     id: 34,
@@ -625,13 +658,15 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "목동스포츠센터",
     address: "서울특별시 양천구 목동서로 130 목동스포츠센터",
-    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명",
+    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명 · 저항진단소 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
       "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 4영법 저항진단소 · 14:00~16:00 · 30,000원",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
+    diagnosisStation: DIAGNOSIS_STATION,
   },
   {
     id: 35,
@@ -644,13 +679,15 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     venue: "스윔스튜디오제이",
     address:
       "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 (진단 미운영)",
+    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 · 저항진단소 14명",
     scheduleSummaryLines: [
       "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 7",
       "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 4영법 저항진단소 · 14:00~16:00 · 30,000원",
     ],
     badge: "특강 + 훈련반",
     addonSpecialClass: TRAINING_SPECIAL_FREESTYLE,
+    diagnosisStation: DIAGNOSIS_STATION,
   },
 ];
 
@@ -767,13 +804,13 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[목동 1/24] 1부 특강 자유형": 14,
   "[목동 1/24] 1부 특강 평영": 7,
   "[목동 1/24] 1부 특강 접영": 14,
-  "[목동 1/24] 1부 진단": 0,
+  "[목동 1/24] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[목동 1/24] 1부 특강 훈련": TRAINING_CAPACITY,
-  // 동탄 1/31 2시간 특강 + 훈련반 · 진단 신규 모집 중단
+  // 동탄 1/31 2시간 특강 + 훈련반 + 저항진단소
   "[동탄 1/31] 1부 특강 자유형": 14,
   "[동탄 1/31] 1부 특강 평영": 7,
   "[동탄 1/31] 1부 특강 접영": 7,
-  "[동탄 1/31] 1부 진단": 0,
+  "[동탄 1/31] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[동탄 1/31] 1부 특강 훈련": TRAINING_CAPACITY,
   // 은평 12/12 북한산힐스테이트 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
   "[은평 12/12] 1부 특강 자유형": 0,
@@ -801,11 +838,11 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[송파 12/19] 1부 특강 평영": 7,
   "[송파 12/19] 1부 특강 접영": 7,
   "[송파 12/19] 1부 진단": 14,
-  // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) + 훈련반 · 진단 신규 미운영 · 사전등록 할인
+  // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) + 훈련반 + 저항진단소 · 사전등록 할인
   "[송파 1/23] 1부 특강 자유형": 7,
   "[송파 1/23] 1부 특강 평영": 7,
   "[송파 1/23] 1부 특강 접영": 7,
-  "[송파 1/23] 1부 진단": 0,
+  "[송파 1/23] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[송파 1/23] 1부 특강 훈련": TRAINING_CAPACITY,
   // 목동 12/20 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
   "[목동 12/20] 1부 특강 자유형": 0,
@@ -937,6 +974,18 @@ export function resolveClassScheduleFromEnrollmentKey(classKey: string) {
     isoDate,
     location: schedule.location,
   };
+}
+
+/** 「[송파 1/23] 1부 진단」 → 해당 일정의 4영법 저항진단소 정보 (없으면 null) */
+export function resolveDiagnosisStation(
+  classKey: string,
+): DiagnosisStationInfo | null {
+  const key = String(classKey || "").trim();
+  if (!isDiagnosisEnrollmentKey(key)) return null;
+  return (
+    resolveClassScheduleFromEnrollmentKey(key)?.schedule.diagnosisStation ??
+    null
+  );
 }
 
 /** 시트 Q열 링크: 1부-미배정-2026-10-25 */

@@ -7,6 +7,7 @@ import {
   isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  resolveDiagnosisStation,
   TRAINING_PRICE,
 } from "@/lib/class-schedule-data";
 import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
@@ -49,6 +50,14 @@ export function resolveClassBasePaymentAmount(
     if (!assertDiagnosisNewBookingAllowed(name).ok) {
       console.warn("[금액검증] 진단 신규 종료 — 금액 거부:", name);
       return null;
+    }
+    const station = resolveDiagnosisStation(name);
+    if (station) {
+      console.log("[금액검증] 4영법 저항진단소:", {
+        className: name,
+        price: station.price,
+      });
+      return station.price;
     }
     return DIAGNOSIS_BASE_AMOUNT;
   }

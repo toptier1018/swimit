@@ -7,6 +7,7 @@ import {
   isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  resolveDiagnosisStation,
   TRAINING_PRICE,
   TRAINING_SHEET_LABEL,
 } from "./class-schedule-data";
@@ -85,6 +86,9 @@ export function isJanuaryDiscountEligibleClass(className: string): boolean {
   ) {
     return false;
   }
+
+  // 저항진단소는 30,000원 단일가 — 사전등록·오픈 할인 대상이 아님
+  if (resolveDiagnosisStation(name)) return false;
 
   if (isDiagnosisEnrollmentKey(name) || /진단/.test(name)) {
     // 2027-01 이후 진단 신규 종료 — 할인 대상에서도 제외

@@ -2,6 +2,7 @@
  * 저항 진단(어항샷) 신규 예약 종료 — 수업일 기준 2027-01-01 이후 차단
  * 신청일이 아니라 실제 수업 날짜(CLASS_SCHEDULES / enrollment key) 기준.
  * 기존 2026 데이터·환불·조회는 유지한다. (클라이언트·서버 공용)
+ * 예외: 일정에 diagnosisStation(4영법 저항진단소)이 있으면 접수한다.
  */
 import {
   isDiagnosisEnrollmentKey,
@@ -29,9 +30,13 @@ export function isIsoOnOrAfterDiagnosisCutoff(isoDate: string): boolean {
 }
 
 export function isDiagnosisNewBookingBlockedForSchedule(
-  schedule?: Pick<ClassScheduleItem, "year" | "month" | "dateNum"> | null,
+  schedule?: Pick<
+    ClassScheduleItem,
+    "year" | "month" | "dateNum" | "diagnosisStation"
+  > | null,
 ): boolean {
   if (!schedule) return false;
+  if (schedule.diagnosisStation) return false;
   return isIsoOnOrAfterDiagnosisCutoff(toClassScheduleIsoDate(schedule));
 }
 

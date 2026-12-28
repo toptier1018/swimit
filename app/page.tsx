@@ -422,13 +422,13 @@ const getFirstTrainingScheduleClass = (): ClassItem | null => {
   return training[0] ?? null;
 };
 
-const getFirstIntensiveScheduleClass = (): ClassItem | null => {
-  const intensive = sortClassesByDate(
+const getFirstStationScheduleClass = (): ClassItem | null => {
+  const stations = sortClassesByDate(
     getActiveClasses().filter(
-      (item) => item.specialClass?.specialType === "intensive-3h",
+      (item) => Boolean(item.diagnosisStation),
     ),
   );
-  return intensive[0] ?? null;
+  return stations[0] ?? null;
 };
 
 /** 사전예약(결제 없음)이 열린 첫 일정 — 없으면 다가오는 1월 일정 */
@@ -3139,31 +3139,31 @@ export default function SwimmingClassPage() {
     }, 120);
   };
 
-  /** 「장거리 집중반 일정 보기」— 장거리 집중이 있는 첫 일정 카드까지 이동 */
-  const scrollToIntensiveSchedules = (reason: string) => {
-    const firstIntensive = getFirstIntensiveScheduleClass();
-    console.log("[CTA] 장거리 집중반 일정으로 이동:", {
+  /** 「저항진단소 일정 보기」— 4영법 저항진단소가 있는 첫 일정 카드까지 이동 */
+  const scrollToStationSchedules = (reason: string) => {
+    const firstStation = getFirstStationScheduleClass();
+    console.log("[CTA] 저항진단소 일정으로 이동:", {
       reason,
-      firstIntensiveId: firstIntensive?.id ?? null,
-      location: firstIntensive?.locationCode ?? null,
-      date: firstIntensive
-        ? `${firstIntensive.month}/${firstIntensive.dateNum}`
+      firstStationId: firstStation?.id ?? null,
+      location: firstStation?.locationCode ?? null,
+      date: firstStation
+        ? `${firstStation.month}/${firstStation.dateNum}`
         : null,
     });
 
-    if (!firstIntensive) {
+    if (!firstStation) {
       scrollToScheduleSection(`${reason}-fallback`);
       return;
     }
 
     setSelectedScheduleRegion("");
-    setCalendarYear(firstIntensive.year);
-    setCalendarMonth(firstIntensive.month);
-    setSelectedClass(String(firstIntensive.id));
+    setCalendarYear(firstStation.year);
+    setCalendarMonth(firstStation.month);
+    setSelectedClass(String(firstStation.id));
 
     window.setTimeout(() => {
       const target = document.getElementById(
-        `schedule-class-${firstIntensive.id}`,
+        `schedule-class-${firstStation.id}`,
       );
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -4795,11 +4795,11 @@ export default function SwimmingClassPage() {
                             );
                             scrollToTrainingSchedules("fishtank-hero");
                           }}
-                          onViewIntensiveSchedule={() => {
+                          onViewStationSchedule={() => {
                             console.log(
-                              "[수업비교] fishtank 히어로 → 장거리 집중반 일정",
+                              "[수업비교] fishtank 히어로 → 저항진단소 일정",
                             );
-                            scrollToIntensiveSchedules("fishtank-hero");
+                            scrollToStationSchedules("fishtank-hero");
                           }}
                         />
                       ) : (
@@ -5173,9 +5173,9 @@ export default function SwimmingClassPage() {
                     console.log("[수업비교] 클리닉 랜딩 → 훈련반 일정");
                     scrollToTrainingSchedules("clinic-landing");
                   }}
-                  onViewIntensiveSchedule={() => {
-                    console.log("[수업비교] 클리닉 랜딩 → 장거리 집중반 일정");
-                    scrollToIntensiveSchedules("clinic-landing");
+                  onViewStationSchedule={() => {
+                    console.log("[수업비교] 클리닉 랜딩 → 저항진단소 일정");
+                    scrollToStationSchedules("clinic-landing");
                   }}
                 />
               ) : null}

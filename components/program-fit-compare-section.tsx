@@ -1,11 +1,15 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  DIAGNOSIS_STATION,
+  DIAGNOSIS_STATION_CAPACITY,
+} from "@/lib/class-schedule-data";
 
 type ProgramFitCompareSectionProps = {
   onViewSpecialSchedule: () => void;
   onViewTrainingSchedule?: () => void;
-  onViewIntensiveSchedule?: () => void;
+  onViewStationSchedule?: () => void;
   className?: string;
   id?: string;
 };
@@ -17,7 +21,7 @@ type ProgramFitCompareSectionProps = {
 export function ProgramFitCompareSection({
   onViewSpecialSchedule,
   onViewTrainingSchedule,
-  onViewIntensiveSchedule,
+  onViewStationSchedule,
   className = "",
   id = "program-fit-section",
 }: ProgramFitCompareSectionProps) {
@@ -39,7 +43,7 @@ export function ProgramFitCompareSection({
           나에게 맞는 수업은?
         </h3>
         <p className="break-keep text-sm leading-6 text-gray-700 sm:text-[15px] sm:leading-7">
-          교정 특강 · 훈련반 · 장거리 집중반 중
+          교정 특강 · 훈련반 · 4영법 저항진단소 중
           <br />
           목표에 맞는 수업을 선택해 주세요.
         </p>
@@ -102,26 +106,27 @@ export function ProgramFitCompareSection({
 
         <div className="flex flex-col rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 sm:p-4">
           <p className="text-xs font-bold tracking-wide text-indigo-700">
-            장거리 집중반
+            {DIAGNOSIS_STATION.name}
           </p>
           <p className="mt-1 break-keep text-[15px] font-bold leading-snug text-gray-950 sm:text-base">
-            맞춤 교정부터 출발·턴까지 장거리를 목표로 합니다
+            내 영법 자세를 영상으로 확인하고 싶다면
           </p>
           <ul className="mt-2 space-y-1 break-keep text-sm leading-6 text-gray-700">
-            <li>· 초·중·상급자</li>
-            <li>· 저항 교정 2시간</li>
-            <li>· 출발·턴 연결 1시간</li>
+            <li>· 자유형·배영·평영·접영 촬영</li>
+            <li>· 촬영 후 스윔잇 코치 피드백</li>
+            <li>· 정원 {DIAGNOSIS_STATION_CAPACITY}명</li>
+            <li>· {DIAGNOSIS_STATION.price.toLocaleString()}원</li>
           </ul>
           <Button
             type="button"
             size="lg"
             className="mt-3 h-11 w-full shrink-0 text-sm font-bold sm:mt-auto"
             onClick={() => {
-              console.log("[수업비교] CTA → 장거리 집중반 일정");
-              (onViewIntensiveSchedule || onViewSpecialSchedule)();
+              console.log("[수업비교] CTA → 저항진단소 일정");
+              (onViewStationSchedule || onViewSpecialSchedule)();
             }}
           >
-            장거리 집중반 일정 보기
+            저항진단소 일정 보기
           </Button>
         </div>
       </div>

@@ -5198,16 +5198,17 @@ export default function SwimmingClassPage() {
                 className="order-4 w-full mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 scroll-mt-4"
               >
                 <div className="mb-3 sm:mb-4">
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
-                    {isFishtankEntry
-                      ? "📌 수강 지역 · 일정 안내"
-                      : "내 수영에서 힘이 새는 이유, 이제 직접 확인해 보세요."}
-                  </h3>
-                  <p className="mt-1.5 text-sm sm:text-[15px] font-medium leading-6 text-gray-600">
-                    {isFishtankEntry
-                      ? "지역을 고른 뒤, 교정 특강 또는 저항제로 훈련반 중 원하는 수업을 신청하세요."
-                      : "서울·경기·부산·대구 등 전국 주요 도시에서 진행하는 스윔잇 저항 교정 특강. 가까운 지역의 특강 일정을 확인하고 내 수영의 문제를 찾아보세요."}
-                  </p>
+                  {/* 기본 랜딩의 일정 안내 제목·설명은 삭제 */}
+                  {isFishtankEntry ? (
+                    <>
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
+                        📌 수강 지역 · 일정 안내
+                      </h3>
+                      <p className="mt-1.5 text-sm sm:text-[15px] font-medium leading-6 text-gray-600">
+                        지역을 고른 뒤, 교정 특강 또는 저항제로 훈련반 중 원하는 수업을 신청하세요.
+                      </p>
+                    </>
+                  ) : null}
                   <CompanionDiscountHint
                     onNavigate={() => {
                       console.log(

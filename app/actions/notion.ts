@@ -750,6 +750,67 @@ export async function upsertFunnelDailyTotals(data: {
   }
 }
 
+
+/**
+ * 퍼널 video 키의 「0. 유입」을 모든 날짜에 대해 합산한다.
+ */
+export async function getFunnelInboundTotal(video: string) {
+  try {
+    const notionApiKey = process.env.NOTION_API_KEY
+    const databaseId = process.env.NOTION_FUNNEL_DATABASE_ID?.trim()
+    if (!notionApiKey || !databaseId) {
+      console.error("[퍼널 Notion] 환경 변수가 설정되지 않았습니다")
+      return { success: false, total: 0 }
+    }
+
+    const schema = await getFunnelDatabaseSchema()
+    const videoFilter = buildFunnelVideoFilter(video, schema.videoType)
+    if (!videoFilter) {
+      console.warn("[수영준비물] 퍼널 video 칸을 찾지 못해 전체 합계를 못 구함")
+      return { success: false, total: 0 }
+    }
+
+    let total = 0
+    let nextCursor: string | undefined
+    do {
+      const response = await fetch(
+        `https://api.notion.com/v1/databases/${databaseId}/query`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${notionApiKey}`,
+            "Content-Type": "application/json",
+            "Notion-Version": "2022-06-28",
+          },
+          body: JSON.stringify({
+            filter: videoFilter,
+            page_size: 100,
+            start_cursor: nextCursor,
+          }),
+        }
+      )
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        console.error("[수영준비물] 전체 클릭 수 조회 실패:", {
+          status: response.status,
+          error: errorData,
+        })
+        return { success: false, total: 0 }
+      }
+      const result = await response.json()
+      for (const page of result?.results || []) {
+        total += page?.properties?.["0. 유입"]?.number ?? 0
+      }
+      nextCursor = result?.has_more ? result.next_cursor : undefined
+    } while (nextCursor)
+
+    console.log("[수영준비물] 전체 클릭 수:", { video, total })
+    return { success: true, total }
+  } catch (error) {
+    console.error("[수영준비물] 전체 클릭 수 조회 예외:", error)
+    return { success: false, total: 0 }
+  }
+}
 /**
  * 퍼널 카운트 조회 (날짜/단계 단일)
  */

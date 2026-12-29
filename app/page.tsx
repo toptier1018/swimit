@@ -2039,8 +2039,6 @@ export default function SwimmingClassPage() {
   const [trafficSource, setTrafficSource] = useState<TrafficSource>(
     EMPTY_TRAFFIC_SOURCE,
   );
-  const [suppliesClicks, setSuppliesClicks] = useState({ today: 0, total: 0 });
-
   const [funnelCounts, setFunnelCounts] = useState<Record<number, number>>({
     0: 0,
     1: 0,
@@ -2069,35 +2067,6 @@ export default function SwimmingClassPage() {
 
   // 개발자/관리자 모드 (URL: ?debug=true 또는 ?admin=true)
   const [showDebug, setShowDebug] = useState(false);
-
-  // 개발자 모드에서만 수영준비물 자료 링크 클릭 수를 불러온다
-  useEffect(() => {
-    if (!showDebug) return;
-    let cancelled = false;
-    const loadSuppliesClicks = async () => {
-      try {
-        const response = await fetch("/api/supplies-count", { cache: "no-store" });
-        const data = await response.json();
-        if (!cancelled && response.ok) {
-          setSuppliesClicks({
-            today: Number(data.today) || 0,
-            total: Number(data.total) || 0,
-          });
-          console.log("[수영준비물] 개발자 모드 클릭 수:", data);
-        }
-      } catch (error) {
-        console.log("[수영준비물] 클릭 수 불러오기 실패:", error);
-      }
-    };
-    void loadSuppliesClicks();
-    const intervalId = window.setInterval(() => {
-      void loadSuppliesClicks();
-    }, 15000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(intervalId);
-    };
-  }, [showDebug]);
   /** URL entry=fishtank → 어항샷 광고 유입 / 기본·clinic → 특강 랜딩 */
   const [landingEntry, setLandingEntry] = useState<"clinic" | "fishtank">(
     "clinic",
@@ -4724,22 +4693,6 @@ export default function SwimmingClassPage() {
                 >
                   카운터 새로고침
                 </Button>
-                <div className="mt-3 pt-2 border-t border-gray-600">
-                  <div className="text-yellow-400 font-semibold mb-1">
-                    수영준비물 자료 링크
-                  </div>
-                  <div className="rounded-md border border-white/10 bg-white/5 p-2">
-                    <div className="text-[11px] text-gray-300">
-                      오늘 {suppliesClicks.today} · 전체 {suppliesClicks.total}
-                    </div>
-                    <div className="mt-1 break-all font-mono text-[10px] text-sky-300">
-                      https://swimit.vercel.app/go/supplies
-                    </div>
-                    <div className="mt-1 text-[10px] leading-4 text-gray-400">
-                      유튜브 설명란에는 위 링크를 넣어 주세요. 같은 사람은 하루 한 번만 셉니다.
-                    </div>
-                  </div>
-                </div>
                 <div className="mt-3 pt-2 border-t border-gray-600">
                   <div className="text-yellow-400 font-semibold mb-1">
                     퍼널 카운트

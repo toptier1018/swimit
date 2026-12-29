@@ -1,10 +1,10 @@
 /**
  * 유튜브 「수영준비물」 영상 무료 자료 링크 집계.
- * 기존 퍼널 DB에 video 키 supplies 로 저장하고, 「0. 유입」 칸에 클릭 수를 넣는다.
+ * 기존 퍼널 DB 「스윔잇 렌딩 페이지 퍼널 카운팅」에 video 이름으로 저장하고,
+ * 「0. 유입」 칸에 클릭 수를 넣는다.
  */
-export const SUPPLIES_FUNNEL_KEY = "supplies";
+export const SUPPLIES_FUNNEL_KEY = "수영준비물";
 export const SUPPLIES_KAKAO_URL = "https://open.kakao.com/o/pk7VePci";
-export const SUPPLIES_COUNT_PATH = "/go/supplies";
 
 const BOT_UA =
   /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|curl|wget|python-requests|go-http-client|scrapy|headless/i;

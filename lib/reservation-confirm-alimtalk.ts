@@ -7,6 +7,7 @@ import {
   type AlimtalkTemplateKind,
   type AlimtalkTemplateSelection,
 } from "@/lib/alimtalk-templates";
+import { normalizeScheduleDate, resolveRecordedSchedule } from "@/lib/class-schedule-validation";
 
 /** /api/schedules center 와 동일한 센터 표기 */
 const CENTER_BY_LABEL: Record<string, string> = {
@@ -144,24 +145,15 @@ export function formatAlimtalkClassDateLabel(input: {
     return raw.replace(/\s+/g, " ");
   }
 
-  const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  // 날짜가 없으면 등록된 일정에서만 찾는다. 연도를 추측하지 않는다.
+  let iso = normalizeScheduleDate(raw);
+  if (!raw && input.selectedClass) {
+    const resolved = resolveRecordedSchedule({ classKey: input.selectedClass });
+    if (resolved.ok) iso = resolved.classDate;
+  }
   if (iso) {
-    return `${iso[1]}년 ${Number(iso[2])}월 ${Number(iso[3])}일`;
-  }
-
-  const fromKey = String(input.selectedClass || "").match(
-    /\[(?:[^\]]*?)\s+(\d{1,2})\/(\d{1,2})\]/,
-  );
-  if (fromKey) {
-    return `2026년 ${Number(fromKey[1])}월 ${Number(fromKey[2])}일`;
-  }
-
-  const dotted = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  if (dotted) {
-    const year = Number(dotted[1]);
-    if (year >= 2020 && year <= 2100) {
-      return `${year}년 ${Number(dotted[2])}월 ${Number(dotted[3])}일`;
-    }
+    const [y, m, d] = iso.split("-");
+    return `${y}년 ${Number(m)}월 ${Number(d)}일`;
   }
 
   throw new AlimtalkTemplateError(
@@ -183,7 +175,7 @@ export function resolveReservationAlimtalkFields(
     /^\[([^\]]+)\]\s+(\d+부)\s*(?:저항\s*)?진단(?:\s*프로그램)?$/,
   );
   const specialMatch = selectedClass.match(
-    /^\[([^\]]+)\]\s+(\d+부)\s*특강\s+(자유형|평영|접영|배영|스타트)/,
+    /^\[([^\]]+)\]\s+(\d+부)\s*특강\s+(자유형|평영|접영|배영|스타트|훈련)/,
   );
 
   let program: AlimtalkProgram = "특강";
@@ -223,10 +215,13 @@ export function resolveReservationAlimtalkFields(
   session = session.match(/^(\d+부)/)?.[1] || "1부";
 
   let center = "";
-  if (region && region.includes("·")) {
+  const recorded = !input.classDate && selectedClass ? resolveRecordedSchedule({ classKey: selectedClass }) : null;
+  if (recorded?.ok) {
+    center = recorded.center;
+  } else if (region && region.includes("·")) {
     center = region;
   } else if (label) {
-    const regionCode = label.replace(/\s+\d{1,2}\/\d{1,2}$/, "").trim();
+    const regionCode = label.replace(/\s+(?:\d{4}\/)?\d{1,2}\/\d{1,2}$/, "").trim();
     if (regionCode.includes("샤크베이")) {
       center = CENTER_BY_LABEL["샤크베이"];
     } else {

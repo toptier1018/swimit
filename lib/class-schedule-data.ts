@@ -5,6 +5,7 @@
  * - GET /api/fishtank-form-programs
  *
  * 새 일정은 이 파일에만 추가한다.
+ * id는 일정마다 고유해야 하며 재사용하지 않는다. 일정을 빼면 ARCHIVED_CLASS_SCHEDULES로 옮긴다.
  */
 
 export const DEFAULT_WAITLIST_THRESHOLD = 7;
@@ -620,13 +621,11 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "북한산힐스테이트3차 커뮤니티센터",
     address: "서울시 은평구 불광로 122-10 커뮤니티센터",
-    spots: "영법 각 7명 · 스타트·턴 7명",
+    spots: "영법 각 5명",
     scheduleSummaryLines: [
       "1부 특강 · 17:00~19:00 (2시간) · 자유형·평영·접영",
-      "1부 스타트·턴 연결 특강 · 17:00~19:00 (2시간)",
     ],
-    badge: "특강 + SPECIAL",
-    addonSpecialClass: START_TURN_SPECIAL_EUNPYEONG_JAN16,
+    badge: "특강 운영",
   },
   {
     id: 37,
@@ -638,10 +637,10 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "헬스보이짐",
     address: "서울특별시 송파구 송파대로 260 제일 오피스텔 B1~B3",
-    spots: "영법 각 7명 · 훈련반 14명 · 저항진단소 7명",
+    spots: "영법 각 5명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
-      "1부 특강 · 17:15~19:15 (2시간) · 80,000원(사전예약 75,000원) · 영법 각 7명",
-      "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 특강 · 17:15~19:15 (2시간) · 80,000원 · 영법 각 5명",
+      "1부 저항제로 훈련반 · 17:15~19:15 · 50,000원 · 자유형",
       "1부 4영법 저항진단소 · 17:15~19:15 · 30,000원",
     ],
     badge: "특강 + 훈련반",
@@ -658,10 +657,10 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     month: 1,
     venue: "목동스포츠센터",
     address: "서울특별시 양천구 목동서로 130 목동스포츠센터",
-    spots: "자유형 14명 · 평영 7명 · 접영 14명 · 훈련반 14명 · 저항진단소 7명",
+    spots: "자유형 10명 · 평영 5명 · 접영 10명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 14",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 특강 · 14:00~16:00 (2시간) · 80,000원 · 자유형 10·평영 5·접영 10",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 자유형",
       "1부 4영법 저항진단소 · 14:00~16:00 · 30,000원",
     ],
     badge: "특강 + 훈련반",
@@ -679,10 +678,10 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     venue: "스윔스튜디오제이",
     address:
       "경기도 화성시 동탄구 동탄신리천로 414 경서타워 4층 스윔스튜디오제이",
-    spots: "자유형 14명 · 평영 7명 · 접영 7명 · 훈련반 14명 · 저항진단소 7명",
+    spots: "자유형 10명 · 평영 5명 · 접영 5명 · 훈련반 14명 · 저항진단소 7명",
     scheduleSummaryLines: [
-      "1부 특강 · 14:00~16:00 (2시간) · 80,000원(사전예약 75,000원) · 자유형 14·평영 7·접영 7",
-      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원(사전예약 45,000원) · 자유형",
+      "1부 특강 · 14:00~16:00 (2시간) · 80,000원 · 자유형 10·평영 5·접영 5",
+      "1부 저항제로 훈련반 · 14:00~16:00 · 50,000원 · 자유형",
       "1부 4영법 저항진단소 · 14:00~16:00 · 30,000원",
     ],
     badge: "특강 + 훈련반",
@@ -690,6 +689,39 @@ export const CLASS_SCHEDULES: ClassScheduleItem[] = [
     diagnosisStation: DIAGNOSIS_STATION,
   },
 ];
+
+/** 목록에서 빠진(취소·변경) 일정. 신규 신청은 받지 않고, 이미 결제된 기록의 날짜 확인에만 쓴다. */
+export type ArchivedClassSchedule = Pick<
+  ClassScheduleItem,
+  "id" | "year" | "month" | "dateNum" | "location" | "locationCode"
+> & {
+  /** 일정 변경 전 신청 키에 남아 있는 월/일 */
+  aliasDateNums?: number[];
+};
+
+export const ARCHIVED_CLASS_SCHEDULES: ArchivedClassSchedule[] = [
+  { id: 21, year: 2026, month: 10, dateNum: 11, locationCode: "중구", location: "서울 중구 · 스포빌키즈쿠아" },
+  { id: 25, year: 2026, month: 11, dateNum: 15, locationCode: "강남", location: "강남 · 와이키키 링크&스윔" },
+  { id: 28, year: 2026, month: 12, dateNum: 6, locationCode: "부산", location: "부산 · 조이풀스윔" },
+  { id: 33, year: 2026, month: 12, dateNum: 5, locationCode: "대구", location: "대구 · 올스위머 상인점" },
+  { id: 29, year: 2026, month: 12, dateNum: 12, locationCode: "은평", location: "서울 은평 · 북한산힐스테이트3차", aliasDateNums: [13] },
+  { id: 31, year: 2026, month: 12, dateNum: 20, locationCode: "목동", location: "서울 목동 · 목동스포츠센터" },
+  { id: 32, year: 2026, month: 12, dateNum: 27, locationCode: "동탄", location: "경기 동탄 · 스윔스튜디오제이" },
+  { id: 33, year: 2027, month: 1, dateNum: 9, locationCode: "대구", location: "대구 · 올스위머 상인점" },
+  { id: 28, year: 2027, month: 1, dateNum: 10, locationCode: "부산", location: "부산 · 조이풀스윔" },
+];
+
+/** 일정 ID 도입 전·이후에 시트에만 남은 과거 수업. 기존 정상 데이터를 오류로 보지 않기 위한 기록. */
+export const LEGACY_SHEET_CLASSES: { classDate: string; center: string; locationCode?: string }[] = [
+  { classDate: "2026-03-29", center: "서울 서초 인근" },
+  { classDate: "2026-04-19", center: "서울 서초 인근" },
+  { classDate: "2026-08-09", center: "서울 은평구 · 삼정스포츠 수영장", locationCode: "은평" },
+  { classDate: "2026-08-16", center: "인천 청라 · 청라스카이스위밍", locationCode: "청라" },
+  { classDate: "2026-09-19", center: "경기 동탄 · 샤크베이 1호점", locationCode: "동탄" },
+];
+
+/** VIP 시트에만 있는 과거 수업일 */
+export const LEGACY_VIP_DATES = ["2026-04-20"];
 
 export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[동탄 8/23] 1부 특강 자유형": 7,
@@ -801,15 +833,15 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[부산 1/10] 1부 진단": 0,
   "[부산 1/10] 1부 특강 훈련": 0,
   // 목동 1/24 · 14:00~16:00 (사전등록 할인 대상)
-  "[목동 1/24] 1부 특강 자유형": 14,
-  "[목동 1/24] 1부 특강 평영": 7,
-  "[목동 1/24] 1부 특강 접영": 14,
+  "[목동 1/24] 1부 특강 자유형": 10,
+  "[목동 1/24] 1부 특강 평영": 5,
+  "[목동 1/24] 1부 특강 접영": 10,
   "[목동 1/24] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[목동 1/24] 1부 특강 훈련": TRAINING_CAPACITY,
   // 동탄 1/31 2시간 특강 + 훈련반 + 저항진단소
-  "[동탄 1/31] 1부 특강 자유형": 14,
-  "[동탄 1/31] 1부 특강 평영": 7,
-  "[동탄 1/31] 1부 특강 접영": 7,
+  "[동탄 1/31] 1부 특강 자유형": 10,
+  "[동탄 1/31] 1부 특강 평영": 5,
+  "[동탄 1/31] 1부 특강 접영": 5,
   "[동탄 1/31] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[동탄 1/31] 1부 특강 훈련": TRAINING_CAPACITY,
   // 은평 12/12 북한산힐스테이트 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
@@ -820,11 +852,11 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[은평 12/12] 1부 특강 스타트·턴 연결": 0,
   "[은평 12/12] 1부 진단": 0,
   // 은평 1/16 북한산힐스테이트 — 사전등록 할인 대상 (진단 미운영)
-  "[은평 1/16] 1부 특강 자유형": 7,
-  "[은평 1/16] 1부 특강 평영": 7,
-  "[은평 1/16] 1부 특강 접영": 7,
-  "[은평 1/16] 1부 특강 스타트": 7,
-  "[은평 1/16] 1부 특강 스타트·턴 연결": 7,
+  "[은평 1/16] 1부 특강 자유형": 5,
+  "[은평 1/16] 1부 특강 평영": 5,
+  "[은평 1/16] 1부 특강 접영": 5,
+  "[은평 1/16] 1부 특강 스타트": 0,
+  "[은평 1/16] 1부 특강 스타트·턴 연결": 0,
   "[은평 1/16] 1부 진단": 0,
   // 구 키 호환 (12/13 → 12/12 취소)
   "[은평 12/13] 1부 특강 자유형": 0,
@@ -839,9 +871,9 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[송파 12/19] 1부 특강 접영": 7,
   "[송파 12/19] 1부 진단": 14,
   // 송파 1/23 · 12/19와 동일 시간(17:15~19:15) + 훈련반 + 저항진단소 · 사전등록 할인
-  "[송파 1/23] 1부 특강 자유형": 7,
-  "[송파 1/23] 1부 특강 평영": 7,
-  "[송파 1/23] 1부 특강 접영": 7,
+  "[송파 1/23] 1부 특강 자유형": 5,
+  "[송파 1/23] 1부 특강 평영": 5,
+  "[송파 1/23] 1부 특강 접영": 5,
   "[송파 1/23] 1부 진단": DIAGNOSIS_STATION_CAPACITY,
   "[송파 1/23] 1부 특강 훈련": TRAINING_CAPACITY,
   // 목동 12/20 — 일정 취소 (신규 모집 중단, 기존 신청 집계 호환)
@@ -855,6 +887,11 @@ export const DEFAULT_CAPACITY_BY_CLASS: Record<string, number> = {
   "[부산 8/30] 1부 특강 접영": 14,
 };
 
+/** 2027년 1월 정원은 개발자 모드에서 저장한 값을 그대로 씁니다. */
+export function applyJanuary2027ClinicCapacityLimit(_classKey: string, capacity: number): number {
+  return capacity;
+}
+
 /** page.tsx 호환 별칭 */
 export const DEFAULT_WAITLIST_THRESHOLDS_BY_CLASS = DEFAULT_CAPACITY_BY_CLASS;
 
@@ -862,16 +899,48 @@ export function isDiagnosisEnrollmentKey(className: string): boolean {
   return /^\[[^\]]+\]\s+\d+부\s*진단$/.test(className);
 }
 
-export function getClassScheduleLabel(event: {
+type ScheduleLabelSource = {
   locationCode: string;
   month: number;
   dateNum: number;
-}): string {
-  return `${event.locationCode} ${event.month}/${event.dateNum}`;
+  year?: number;
+};
+
+/** 같은 지역·월·일로 등록된 적 있는 가장 이른 연도 */
+function findEarliestScheduleYear(event: ScheduleLabelSource): number | null {
+  let earliest: number | null = null;
+  const all: ArchivedClassSchedule[] = [...CLASS_SCHEDULES, ...ARCHIVED_CLASS_SCHEDULES];
+  for (const item of all) {
+    if (item.locationCode !== event.locationCode || item.month !== event.month) continue;
+    if (item.dateNum !== event.dateNum && !item.aliasDateNums?.includes(event.dateNum)) continue;
+    if (earliest === null || item.year < earliest) earliest = item.year;
+  }
+  for (const legacy of LEGACY_SHEET_CLASSES) {
+    if (legacy.locationCode !== event.locationCode) continue;
+    const [y, m, d] = legacy.classDate.split("-").map(Number);
+    if (m === event.month && d === event.dateNum && (earliest === null || y < earliest)) earliest = y;
+  }
+  return earliest;
+}
+
+/**
+ * 신청 키의 일정 부분. 기본은 "목동 10/18".
+ * 같은 지역·월·일의 이전 연도 일정이 있으면 "목동 2027/10/18"처럼 연도를 넣어 구분한다.
+ */
+export function getClassScheduleLabel(event: ScheduleLabelSource): string {
+  const base = `${event.month}/${event.dateNum}`;
+  if (event.year) {
+    const earliest = findEarliestScheduleYear(event);
+    if (earliest !== null && earliest !== event.year) {
+      return `${event.locationCode} ${event.year}/${base}`;
+    }
+  }
+  return `${event.locationCode} ${base}`;
 }
 
 /** `[목동 10/18] 1부 특강 스타트` — 회차는 항상 1부 */
 export function getStartTurnEnrollmentKey(event: {
+  year?: number;
   locationCode: string;
   month: number;
   dateNum: number;
@@ -893,6 +962,7 @@ export function isStartTurnEnrollmentKey(className: string): boolean {
 
 /** `[부산 1/10] 1부 특강 훈련` */
 export function getTrainingEnrollmentKey(event: {
+  year?: number;
   locationCode: string;
   month: number;
   dateNum: number;
@@ -927,16 +997,23 @@ export function parseEnrollmentKeyLabel(classKey: string): {
   locationCode: string;
   month: number;
   dateNum: number;
+  year?: number;
 } | null {
   const matched = String(classKey || "")
     .trim()
-    .match(/^\[([^\]]+?)\s+(\d{1,2})\/(\d{1,2})\]/);
+    .match(/^\[([^\]]+?)\s+(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2})\]/);
   if (!matched) return null;
   return {
     locationCode: matched[1].trim(),
-    month: Number(matched[2]),
-    dateNum: Number(matched[3]),
+    month: Number(matched[3]),
+    dateNum: Number(matched[4]),
+    ...(matched[2] ? { year: Number(matched[2]) } : {}),
   };
+}
+
+/** 신청 키의 일정 부분이 가리키는 연도. 연도 없는 키는 그 키를 처음 쓴 일정의 연도다. */
+export function getEnrollmentKeyYear(parsed: ScheduleLabelSource): number | null {
+  return parsed.year ?? findEarliestScheduleYear(parsed);
 }
 
 /**
@@ -949,12 +1026,15 @@ export function resolveClassScheduleFromEnrollmentKey(classKey: string) {
     console.warn("[일정매핑] enrollment key에서 날짜를 읽지 못함:", classKey);
     return null;
   }
-  const schedule = CLASS_SCHEDULES.find(
+  const year = getEnrollmentKeyYear(parsed);
+  const matches = CLASS_SCHEDULES.filter(
     (item) =>
+      item.year === year &&
       item.locationCode === parsed.locationCode &&
       item.month === parsed.month &&
       item.dateNum === parsed.dateNum,
   );
+  const schedule = matches.length === 1 ? matches[0] : undefined;
   if (!schedule) {
     console.warn("[일정매핑] CLASS_SCHEDULES에서 일정을 찾지 못함:", {
       classKey,

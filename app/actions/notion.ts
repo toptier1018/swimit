@@ -1254,6 +1254,7 @@ export async function findCardOrderByTossOrderId(tossOrderId: string): Promise<{
   selectedClass?: string
   timeSlot?: string
   region?: string
+  paymentStartedAt?: string
   /** 웹훅 복구용 — Notion 페이지에 이미 있는 신청자 정보 */
   applicant?: {
     name: string
@@ -1367,6 +1368,8 @@ export async function findCardOrderByTossOrderId(tossOrderId: string): Promise<{
       selectedClass: rich(p["선택된 클래스"]),
       timeSlot: rich(p["시간대"]),
       region: rich(p["지역"]),
+      paymentStartedAt:
+        (p["결제 진행 시간"] as { date?: { start?: string } } | undefined)?.date?.start || "",
       applicant: {
         name: title(p["이름"]),
         phone: rich(p["전화번호"]),

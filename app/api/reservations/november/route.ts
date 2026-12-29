@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendAdvanceReservationToGoogleSheet } from "@/lib/google-sheets";
+import { checkNewBookingOnServer } from "@/lib/schedule-error-log";
 import { checkGoogleSheetDuplicateForSameClass, getOpsSheetEnrollmentCounts, formatOpsSheetDateTime } from "@/lib/ops-sheet-enrollment";
 import { getClassSettingsFromNotion } from "@/lib/schedules";
 import {
   CLASS_SCHEDULES,
   DEFAULT_CAPACITY_BY_CLASS,
   isDiagnosisEnrollmentKey,
-  toClassScheduleIsoDate,
 } from "@/lib/class-schedule-data";
 import {
   isNovemberAdvanceReservationOpen,
@@ -21,7 +21,7 @@ import {
 } from "@/lib/resistance-content-consent";
 
 const inputSchema = z.object({
-  classId: z.number().int(), classKey: z.string().max(150), agreed: z.literal(true),
+  classId: z.number().int(), classKey: z.string().max(150), classDate: z.string().max(20).optional(), agreed: z.literal(true),
   form: z.object({ name: z.string().trim().min(2).max(50),
     phone: z.string().transform(v => v.replace(/[^0-9]/g, "")).pipe(z.string().regex(/^01[016789]\d{7,8}$/)),
     email: z.string().max(150).default(""), gender: z.string().max(10), location: z.string().max(100),
@@ -51,6 +51,15 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    const checked = await checkNewBookingOnServer("사전예약", {
+      classKey: data.classKey,
+      scheduleId: data.classId,
+      classDate: data.classDate,
+    });
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.error, code: checked.code }, { status: 400 });
+    }
+
     const offer = resolveNovemberReservation(data.classId, data.classKey);
     if (!offer) return NextResponse.json({ error: "예약 가능한 11월 특강이 아닙니다." }, { status: 400 });
     const consent = parseContentConsent(data.contentConsent);
@@ -89,7 +98,7 @@ export async function POST(request: NextRequest) {
       이름: data.form.name, 전화번호: data.form.phone, 이메일: data.form.email,
       성별: data.form.gender === "male" ? "남성" : "여성", 거주지역: data.form.location,
       수영경력: data.form.swimmingExperience, 통증부위: data.form.painAreas.join(", "), 해결문제: data.form.message,
-      클래스: confirmedOffer.stroke, 회차: "1부", 레인: "", 날짜: toClassScheduleIsoDate(offer.schedule), 특강지역: offer.schedule.location,
+      클래스: confirmedOffer.stroke, 회차: "1부", 레인: "", 날짜: checked.classDate, scheduleId: checked.scheduleId, scheduleDate: checked.classDate, 특강지역: checked.center,
       예약상태: status, 입금기한: "", contentConsent: { ...consent, agreedAt: confirmedOffer.reservedAt },
     }, confirmedOffer);
     if (!result.success) throw new Error(result.error);

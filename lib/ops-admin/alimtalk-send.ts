@@ -1,6 +1,8 @@
 import "server-only";
 import { sendReservationConfirmationAlimtalk } from "@/lib/nhn-reservation-confirm-alimtalk";
 import { updateOpsStatusByOrderNumber } from "@/lib/ops-admin/status-update";
+import { normalizeScheduleDate } from "@/lib/class-schedule-validation";
+import { loadStoredSchedules } from "@/lib/schedule-recovery";
 
 const inFlight = new Set<string>();
 
@@ -45,6 +47,8 @@ export async function sendOpsAlimtalkBatch(params: {
     liveFlag,
   });
 
+  const stored = await loadStoredSchedules();
+
   for (const item of params.items) {
     const lockKey = `${params.kind}:${item.orderNumber}`;
     if (inFlight.has(lockKey)) {
@@ -58,6 +62,24 @@ export async function sendOpsAlimtalkBatch(params: {
     }
     inFlight.add(lockKey);
     try {
+      // 화면에 보인 날짜가 아니라 시트에 저장된 일정을 기준으로 검증·발송한다.
+      const row = stored.get(String(item.orderNumber || ""));
+      if (!String(item.orderNumber || "").startsWith("VIP-")) {
+        const shown = normalizeScheduleDate(item.date || item.dateLabel);
+        const problem = !row
+          ? "시트에서 신청번호를 찾지 못했습니다."
+          : row.error
+            ? `일정 오류: ${row.error.detail}`
+            : shown && shown !== row.classDate
+              ? `일정 오류: 화면 날짜 ${shown} ≠ 시트 날짜 ${row.classDate}`
+              : "";
+        if (problem) {
+          console.warn("[운영엔진] 알림톡 일정 검증 실패:", { orderNumber: item.orderNumber, problem });
+          results.push({ orderNumber: item.orderNumber, ok: false, dryRun, error: problem });
+          continue;
+        }
+      }
+
       if (params.kind === "waitlist") {
         if (!dryRun) {
           results.push({
@@ -96,15 +118,16 @@ export async function sendOpsAlimtalkBatch(params: {
         continue;
       }
 
+      if (!row) throw new Error("시트에서 신청번호를 찾지 못했습니다.");
       const sent = await sendReservationConfirmationAlimtalk({
         orderId: item.orderNumber,
         customerName: item.name,
         phone: item.phone,
-        classDate: item.date,
-        center: item.center,
-        className: item.className,
-        actualClassName: item.className,
-        session: item.session,
+        classDate: row.classDate,
+        center: row.center,
+        className: row.className,
+        actualClassName: row.className,
+        session: row.session,
       });
 
       if (!sent.success) {

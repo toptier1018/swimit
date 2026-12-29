@@ -1,9 +1,7 @@
+import { isCancelledClass } from "@/lib/cancelled-classes";
 import { NextRequest, NextResponse } from "next/server";
 import { appendRowToGoogleSheet } from "@/lib/google-sheets";
-import {
-  buildSheetScheduleLink,
-  resolveClassScheduleFromEnrollmentKey,
-} from "@/lib/class-schedule-data";
+import { checkNewBookingOnServer } from "@/lib/schedule-error-log";
 import { resolveClassBasePaymentAmount } from "@/lib/class-payment-amount";
 import { resolveDecemberOpenBenefit } from "@/lib/december-reservation";
 import { resolveNovemberOpenBenefit } from "@/lib/november-reservation";
@@ -61,38 +59,23 @@ export async function POST(request: NextRequest) {
     }
 
     const classKey = String(body.classKey || body.enrollmentKey || "").trim();
-    const classLabel = String(body.클래스 || "").trim();
-    if (/\[동탄 12\/27\]|동탄12\/27/.test(`${classKey} ${classLabel}`)) {
-      console.warn("[Google Sheets API] 동탄 12/27 일정 취소 — 신규 신청 거절:", {
-        classKey,
-        클래스: classLabel,
-      });
+    const diagnosisClassHint = classKey || String(body.클래스 || "");
+    if (isCancelledClass(diagnosisClassHint)) {
+      return NextResponse.json({ success: false, error: "취소된 수업으로 신규 신청할 수 없습니다.", code: "CLASS_CANCELLED" }, { status: 400 });
+    }
+
+    const schedule = await checkNewBookingOnServer(
+      body.예약상태 === "예약대기" ? "예약대기" : "계좌이체",
+      { classKey, scheduleId: body.scheduleId, classDate: body.날짜 },
+      String(body.신청번호 || ""),
+    );
+    if (!schedule.ok) {
       return NextResponse.json(
-        { success: false, error: "12월 27일 동탄 일정은 취소되어 신청할 수 없습니다." },
+        { success: false, error: schedule.error, code: schedule.code },
         { status: 400 },
       );
     }
-    if (/\[대구 1\/9\]|대구1\/9/.test(`${classKey} ${classLabel}`)) {
-      console.warn("[Google Sheets API] 대구 1/9 일정 취소 — 신규 신청 거절:", {
-        classKey,
-        클래스: classLabel,
-      });
-      return NextResponse.json(
-        { success: false, error: "1월 9일 대구 일정은 취소되어 신청할 수 없습니다." },
-        { status: 400 },
-      );
-    }
-    if (/\[부산 1\/10\]|부산1\/10/.test(`${classKey} ${classLabel}`)) {
-      console.warn("[Google Sheets API] 부산 1/10 일정 취소 — 신규 신청 거절:", {
-        classKey,
-        클래스: classLabel,
-      });
-      return NextResponse.json(
-        { success: false, error: "1월 10일 부산 일정은 취소되어 신청할 수 없습니다." },
-        { status: 400 },
-      );
-    }
-    const diagnosisClassHint = classKey || classLabel;
+
     const diagnosisGate = assertDiagnosisNewBookingAllowed(diagnosisClassHint);
     if (!diagnosisGate.ok) {
       console.warn("[Google Sheets API] 진단 신규 종료 — append 거절:", {
@@ -104,44 +87,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const resolved = classKey
-      ? resolveClassScheduleFromEnrollmentKey(classKey)
-      : null;
-    const session = String(body.회차 || "").trim();
-    const lane = String(body.레인 || "").trim();
-    const isoDate = resolved?.isoDate || String(body.날짜 || "").trim();
-    const location = resolved?.location || String(body.특강지역 || "").trim();
-    const link = isoDate
-      ? buildSheetScheduleLink({
-          session: session || "1부",
-          lane: lane || "미배정",
-          isoDate,
-        })
-      : String(body.링크 || "").trim();
-
-    if (resolved) {
-      if (
-        body.날짜 &&
-        String(body.날짜).trim() &&
-        String(body.날짜).trim() !== resolved.isoDate
-      ) {
-        console.warn(
-          "[Google Sheets API] 클라이언트 날짜와 일정 정본이 다름 — 정본 사용:",
-          {
-            classKey,
-            clientDate: body.날짜,
-            resolvedDate: resolved.isoDate,
-            clientLocation: body.특강지역,
-            resolvedLocation: resolved.location,
-          },
-        );
-      }
-    } else if (classKey) {
-      console.error(
-        "[Google Sheets API] classKey로 일정을 확정하지 못함:",
-        classKey,
-      );
-    }
+    const session = schedule.session;
+    const lane = schedule.lane;
+    const isoDate = schedule.classDate;
+    const location = schedule.center;
+    const link = schedule.link;
 
     // 11·12월 오픈 한정 할인만 시트에 기록 (기간 외·비대상은 미기록)
     const benefitKey = classKey || String(body.클래스 || "").trim();
@@ -161,6 +111,8 @@ export async function POST(request: NextRequest) {
 
     console.log("[Google Sheets API] 저장 일정 확정:", {
       classKey,
+      scheduleId: schedule.scheduleId,
+      클래스: schedule.className,
       날짜: isoDate,
       특강지역: location,
       링크: link,
@@ -178,12 +130,14 @@ export async function POST(request: NextRequest) {
       수영경력: body.수영경력 ?? "",
       통증부위: body.통증부위 ?? "",
       해결문제: body.해결문제 ?? "",
-      클래스: body.클래스 ?? "",
+      클래스: schedule.className,
       회차: session,
       레인: lane,
       날짜: isoDate,
       특강지역: location,
       예약상태: body.예약상태 ?? "",
+      scheduleId: schedule.scheduleId,
+      scheduleDate: isoDate,
       링크: link,
       입금기한: body.입금기한 ?? "",
       대기순번: body.대기순번 ?? "",

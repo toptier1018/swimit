@@ -44,7 +44,7 @@ export async function loadApplicantUniverse(force = false): Promise<{
   fetchedAt: string;
   cached: boolean;
 }> {
-  const [raw, ops, vip] = await Promise.all([
+  const [raw, ops, vip, vipRaw] = await Promise.all([
     readOpsSheetValues({ sheetName: OPS_SHEETS.applicants, force }),
     readOpsSheetValues({ sheetName: OPS_SHEETS.ops, force }),
     readOpsSheetValues({
@@ -54,6 +54,10 @@ export async function loadApplicantUniverse(force = false): Promise<{
       values: [] as string[][],
       fetchedAt: new Date().toISOString(),
       cached: false,
+    })),
+    // VIP 날짜는 "4월 19일"처럼 연도 없이 보여 원본 값을 함께 읽는다.
+    readOpsSheetValues({ sheetName: "스윔잇 vip", force, rawDates: true }).catch(() => ({
+      values: [] as string[][],
     })),
   ]);
 
@@ -200,7 +204,7 @@ export async function loadApplicantUniverse(force = false): Promise<{
       const row = vip.values[i];
       const name = cell(row, vIdx.name);
       const phone = normalizePhone(cell(row, vIdx.phone));
-      const date = normalizeOpsDate(cell(row, vIdx.date));
+      const date = normalizeOpsDate(cell(vipRaw.values[i] || row, vIdx.date));
       const classActual = cell(row, vIdx.classActual);
       if (!name && !phone) continue;
       const order = `VIP-${phone || "x"}-${date || "x"}-${classActual || "x"}`;

@@ -334,7 +334,9 @@ export async function POST(req: NextRequest) {
                 );
                 adminNotify = "failed";
               } else {
-                const classDate = (finalize.classDate || "").trim();
+                const classDate = finalize.scheduleError
+                  ? "⚠️ 일정오류(/ops)"
+                  : (finalize.classDate || "").trim();
 
                 const notifyResult = await notifyAdminPayment({
                   customerName:
@@ -418,6 +420,10 @@ export async function POST(req: NextRequest) {
                 },
               );
               customerAlimtalk = "skipped";
+            } else if (finalize.scheduleError) {
+              // 잘못된 일정으로 안내하지 않는다. T열은 비워 두어 재처리 후 발송할 수 있다.
+              console.error("[웹훅] 일정 오류로 예약확정 알림톡 보류:", { orderId, error: finalize.scheduleError });
+              customerAlimtalk = "skipped";
             } else {
               console.log("[웹훅] 예약확정 알림톡 대상 결제수단:", {
                 orderId,
@@ -470,8 +476,8 @@ export async function POST(req: NextRequest) {
                       finalize.phone ||
                       refreshed.applicant?.phone ||
                       "",
-                    region: refreshed.region || region,
-                    center: refreshed.region || region,
+                    region: finalize.location || refreshed.region || region,
+                    center: finalize.location || refreshed.region || region,
                     selectedClass:
                       refreshed.selectedClass || selectedClass,
                     className:
@@ -480,7 +486,7 @@ export async function POST(req: NextRequest) {
                       selectedClass,
                     classDate: finalize.classDate || "",
                     timeSlot: refreshed.timeSlot || timeSlot,
-                    session: refreshed.timeSlot || timeSlot,
+                    session: finalize.session || refreshed.timeSlot || timeSlot,
                   });
 
                   if (sendResult.success) {

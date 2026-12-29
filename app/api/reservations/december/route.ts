@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendAdvanceReservationToGoogleSheet } from "@/lib/google-sheets";
+import { checkNewBookingOnServer } from "@/lib/schedule-error-log";
 import {
   checkGoogleSheetDuplicateForSameClass,
   getOpsSheetEnrollmentCounts,
@@ -11,7 +12,6 @@ import {
   CLASS_SCHEDULES,
   DEFAULT_CAPACITY_BY_CLASS,
   isDiagnosisEnrollmentKey,
-  toClassScheduleIsoDate,
 } from "@/lib/class-schedule-data";
 import {
   isDecemberAdvanceReservationOpen,
@@ -27,7 +27,7 @@ import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
 
 const inputSchema = z.object({
   classId: z.number().int(),
-  classKey: z.string().max(150),
+  classKey: z.string().max(150), classDate: z.string().max(20).optional(),
   agreed: z.literal(true),
   form: z.object({
     name: z.string().trim().min(2).max(50),
@@ -81,6 +81,15 @@ export async function POST(request: NextRequest) {
         { error: diagnosisGate.error, code: diagnosisGate.code },
         { status: 400 },
       );
+    }
+
+    const checked = await checkNewBookingOnServer("사전예약", {
+      classKey: data.classKey,
+      scheduleId: data.classId,
+      classDate: data.classDate,
+    });
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.error, code: checked.code }, { status: 400 });
     }
 
     const offer = resolveDecemberReservation(data.classId, data.classKey);
@@ -179,8 +188,8 @@ export async function POST(request: NextRequest) {
         클래스: confirmedOffer.stroke,
         회차: "1부",
         레인: "",
-        날짜: toClassScheduleIsoDate(offer.schedule),
-        특강지역: offer.schedule.location,
+        날짜: checked.classDate, scheduleId: checked.scheduleId, scheduleDate: checked.classDate,
+        특강지역: checked.center,
         예약상태: status,
         입금기한: "",
         contentConsent: {

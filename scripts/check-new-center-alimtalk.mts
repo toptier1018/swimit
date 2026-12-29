@@ -36,11 +36,10 @@ function formatAlimtalkClassDateLabel(input: {
   if (iso) {
     return `${iso[1]}년 ${Number(iso[2])}월 ${Number(iso[3])}일`;
   }
-  const fromKey = String(input.selectedClass || "").match(
-    /\[(?:[^\]]*?)\s+(\d{1,2})\/(\d{1,2})\]/,
-  );
+  const fromKey = input.selectedClass ? resolveClassScheduleFromEnrollmentKey(input.selectedClass) : null;
   if (fromKey) {
-    return `2026년 ${Number(fromKey[1])}월 ${Number(fromKey[2])}일`;
+    const { year, month, dateNum } = fromKey.schedule;
+    return `${year}년 ${month}월 ${dateNum}일`;
   }
   return raw;
 }

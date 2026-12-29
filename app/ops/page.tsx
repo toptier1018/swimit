@@ -7,6 +7,7 @@ import {
   OpsCharts,
   type OpsChartFilter,
 } from "@/components/ops/ops-charts";
+import { ScheduleErrors } from "@/components/ops/schedule-errors";
 
 type Section =
   | "profit"
@@ -41,14 +42,7 @@ const SECTIONS: { id: Section; label: string }[] = [
 
 /** 오늘(Asia/Seoul) 기준 YYYY-MM */
 function currentSeoulMonth() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(new Date());
-  const y = parts.find((p) => p.type === "year")?.value || "2026";
-  const m = parts.find((p) => p.type === "month")?.value || "01";
-  return `${y}-${m}`;
+  return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 7);
 }
 
 export default function OpsAdminPage() {
@@ -420,6 +414,8 @@ export default function OpsAdminPage() {
           </Button>
         </div>
       </div>
+
+      <ScheduleErrors />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {SECTIONS.map((s) => (

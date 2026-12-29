@@ -3,7 +3,9 @@ import { appendRowToGoogleSheet, getSheetOrderNumbers } from "@/lib/google-sheet
 import {
   fetchAllNotionPaymentPages,
   notionPageToSheetRow,
+  resolveNotionPageSchedule,
 } from "@/lib/notion-sheet-sync";
+import { recordScheduleError } from "@/lib/schedule-error-log";
 
 /**
  * Notion(주문번호 있음) → 구글 시트 누락분 일괄 복구
@@ -37,6 +39,7 @@ export async function POST(req: NextRequest) {
     const appended: string[] = [];
     const skipped: string[] = [];
     const failed: { orderNumber: string; error: string }[] = [];
+    const scheduleErrors: { orderNumber: string; code: string; detail: string }[] = [];
 
     for (const page of notionPages) {
       const row = notionPageToSheetRow(page);
@@ -50,6 +53,15 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      const { check, ...recorded } = resolveNotionPageSchedule(page);
+      if (!check.ok) {
+        // 원본은 Notion에 남아 있으므로 날짜 없는 행을 만들지 않고 오류만 남긴다.
+        scheduleErrors.push({ orderNumber: row.신청번호, code: check.code, detail: check.detail });
+        if (scheduleErrors.length <= 20) {
+          await recordScheduleError({ kind: "결제후오류", source: "시트복구", error: check, ...recorded });
+        }
+        continue;
+      }
       const result = await appendRowToGoogleSheet(row);
       if (result.success) {
         sheetKeys.orderNumbers.add(row.신청번호);
@@ -74,9 +86,11 @@ export async function POST(req: NextRequest) {
         appendedCount: appended.length,
         skippedCount: skipped.length,
         failedCount: failed.length,
+        scheduleErrorCount: scheduleErrors.length,
       },
       appended,
       failed,
+      scheduleErrors,
     });
   } catch (error) {
     console.error("[시트복구] 예외:", error);

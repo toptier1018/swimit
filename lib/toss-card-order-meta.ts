@@ -35,6 +35,9 @@ export type CardPendingMeta = {
   contentConsent?: true;
   contentConsentAt?: string;
   contentConsentVersion?: string;
+  /** 주문 생성 시 검증한 일정 ID와 수업일(YYYY-MM-DD) */
+  scheduleId?: string;
+  scheduleDate?: string;
 };
 
 export const CARD_META_PROPERTY_NAME = "카드결제 메타";
@@ -98,6 +101,8 @@ export function encodeCardPendingStatus(meta: CardPendingMeta): string {
   if (meta.contentConsentVersion) {
     parts.push(`ccv=${meta.contentConsentVersion}`);
   }
+  if (meta.scheduleId) parts.push(`sid=${meta.scheduleId}`);
+  if (meta.scheduleDate) parts.push(`sdt=${meta.scheduleDate}`);
   return parts.join("|");
 }
 
@@ -187,6 +192,8 @@ export function parseCardPendingStatus(
     contentConsent: contentConsentRaw === "1" ? true : undefined,
     contentConsentAt: contentConsentAt || undefined,
     contentConsentVersion: contentConsentVersion || undefined,
+    scheduleId: text.match(/\|sid=(\d+)/)?.[1],
+    scheduleDate: text.match(/\|sdt=(\d{4}-\d{2}-\d{2})/)?.[1],
   };
 }
 

@@ -13,7 +13,30 @@ import {
   type ThreeWeekApplicationInput,
 } from "@/lib/three-week/validate";
 
+import { scheduleError, type ScheduleError } from "@/lib/class-schedule-validation";
+import { isTossPaymentAlreadyDone, recordScheduleError } from "@/lib/schedule-error-log";
+import { checkThreeWeekPaymentSchedule } from "@/lib/three-week/schedule-options";
+
 export type { ThreeWeekApplicationInput };
+
+/** 결제 안내된 일정이 신청 일정과 같고 지나지 않았는지 확인 */
+async function checkInvitedSchedule(client: any, app: any): Promise<ScheduleError | null> {
+  if (app.refund_policy === "legacy_60_days" && !app.invited_week1_date) return null;
+  const { data: slots, error } = await client
+    .from("tw3_application_slots")
+    .select("week1_date")
+    .eq("application_id", app.id);
+  if (error) return scheduleError("SCHEDULE_INVALID_DATE", `3주 일정 조회 실패: ${error.message}`);
+  const problem = checkThreeWeekPaymentSchedule({
+    week1: app.invited_week1_date,
+    week2: app.invited_week2_date,
+    week3: app.invited_week3_date,
+    slotWeek1Dates: (slots || []).map((s: any) => String(s.week1_date)),
+  });
+  if (problem) return scheduleError(problem.code, problem.detail);
+  console.log("[일정검증] 3주 과정 결제 통과:", { orderNumber: app.order_number, week1: app.invited_week1_date });
+  return null;
+}
 export { validateThreeWeekApplication, isThreeWeekOrderId };
 
 export function createThreeWeekOrderIds() {
@@ -136,6 +159,12 @@ export async function startInvitedPayment(applicationId: string): Promise<
       error: "제안된 새 일정의 참여 가능 여부를 먼저 확인해 주세요.",
       code: "PROPOSAL_PENDING",
     };
+  }
+
+  const scheduleProblem = await checkInvitedSchedule(db.client, app);
+  if (scheduleProblem) {
+    await recordScheduleError({ kind: "차단", source: "3주 과정 결제", error: scheduleProblem, orderNumber: app.order_number, classKey: app.center, classDate: app.invited_week1_date });
+    return { ok: false, error: scheduleProblem.error, code: scheduleProblem.code };
   }
 
   let tossOrderId = app.toss_order_id as string | null;
@@ -274,6 +303,13 @@ export async function confirmThreeWeekPayment(params: {
       error: "결제할 수 없는 주문 상태입니다.",
       code: "BAD_STATUS",
     };
+  }
+
+  const scheduleProblem = await checkInvitedSchedule(db.client, app);
+  if (scheduleProblem) {
+    const alreadyPaid = await isTossPaymentAlreadyDone(paymentKey, tossOrderId, toss.secretKey);
+    await recordScheduleError({ kind: alreadyPaid ? "결제후오류" : "차단", source: "3주 과정 결제 승인", error: scheduleProblem, orderNumber: app.order_number, classKey: app.center, classDate: app.invited_week1_date });
+    if (!alreadyPaid) return { success: false, error: scheduleProblem.error, code: scheduleProblem.code };
   }
 
   const confirmed = await confirmTossPayment({

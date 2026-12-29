@@ -124,6 +124,7 @@ import {
   isTrainingEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  getClassScheduleLabel,
   resolveDiagnosisStation,
   START_TURN_CAPACITY,
   START_TURN_DISPLAY_NAME,
@@ -143,6 +144,7 @@ import {
   isDiagnosisNewBookingBlockedForSchedule,
   DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
 } from "@/lib/diagnosis-cutoff";
+import { validateNewBooking } from "@/lib/class-schedule-validation";
 
 type ClassItem = ClassScheduleItem;
 const classes: ClassItem[] = CLASS_SCHEDULES;
@@ -844,21 +846,12 @@ const getAlimtalkClassLabel = (slot: {
   if (diagnosisName) {
     return `${diagnosisName[1]} ${diagnosisName[2]} 저항 진단 프로그램`;
   }
-  if (slot.productType === "diagnosis") {
-    return "[동탄 8/23] 2부 저항 진단 프로그램";
-  }
   // 알림톡은 고객용 표시명 유지 (시트 저장값 `스타트`와 분리)
   if (isStartTurnEnrollmentKey(slot.name) || slot.productName?.includes("스타트·턴")) {
     const bracket = slot.name.match(/^\[[^\]]+\]/)?.[0];
     return bracket
       ? `${bracket} ${START_TURN_DISPLAY_NAME}`
       : slot.productName || START_TURN_DISPLAY_NAME;
-  }
-  if (slot.productType === "zero") {
-    const stroke = slot.strokes?.[0];
-    return stroke
-      ? `[동탄 8/23] 1부 특강 ${stroke}`
-      : slot.name;
   }
   return slot.name;
 };
@@ -1416,19 +1409,18 @@ const getKoreanTodayParts = () => {
 
 const getClassById = (classId: number) => classes.find((c) => c.id === classId);
 
-const getClassRegionLabel = (classId: number) =>
-  getClassById(classId)?.locationCode || String(classId);
-
-const getClassDateLabel = (classId: number) => {
+const getClassKeyLabel = (classId: number) => {
   const classItem = getClassById(classId);
-  if (!classItem) return "";
-  return `${classItem.month}/${classItem.dateNum}`;
+  return classItem ? getClassScheduleLabel(classItem) : String(classId);
 };
 
-const getClassKeyLabel = (classId: number) => {
-  const dateLabel = getClassDateLabel(classId);
-  const regionLabel = getClassRegionLabel(classId);
-  return dateLabel ? `${regionLabel} ${dateLabel}` : regionLabel;
+/** 선택 시점의 일정 ID와 수업일(YYYY-MM-DD)을 함께 보관한다. */
+const getSlotSchedule = (classKey: string, classId?: number) => {
+  const classItem = classId ? getClassById(classId) : undefined;
+  const schedule = classItem ?? resolveClassScheduleFromEnrollmentKey(classKey)?.schedule;
+  return schedule
+    ? { scheduleId: schedule.id, classDate: toClassScheduleIsoDate(schedule) }
+    : {};
 };
 
 const getPrimaryClassIdForLegacyRegion = (regionLabel: string) =>
@@ -1942,6 +1934,8 @@ export default function SwimmingClassPage() {
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
   const [regionError, setRegionError] = useState(false);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<{
+    scheduleId?: number;
+    classDate?: string;
     name: string;
     session: string;
     lane: string;
@@ -2849,44 +2843,49 @@ export default function SwimmingClassPage() {
     return matched?.[0] ?? session;
   };
 
-  /** 화면에서 고른 classKey를 기준으로 시트 날짜·장소를 만듭니다. calendarYear는 쓰지 않습니다. */
+  /** 선택한 일정 ID와 등록된 수업 날짜만 사용한다. */
   const resolveSheetScheduleFields = (slot: {
     name: string;
-    session: string;
-    lane: string;
+    scheduleId?: number;
+    classDate?: string;
   }) => {
-    const fromKey = resolveClassScheduleFromEnrollmentKey(slot.name);
-    const selectedClassInfo = fromKey?.schedule
-      ? fromKey.schedule
-      : selectedClass
-        ? classes.find((c) => String(c.id) === selectedClass) || null
-        : null;
-    const classDate =
-      fromKey?.isoDate ||
-      (selectedClassInfo ? toClassScheduleIsoDate(selectedClassInfo) : "");
-    const selectedRegion =
-      fromKey?.location || selectedClassInfo?.location || "정보 없음";
-    if (!fromKey) {
-      console.warn("[일정저장] classKey 매핑 실패 — selectedClass로 보조:", {
-        classKey: slot.name,
-        selectedClass,
-        classDate,
-        selectedRegion,
-      });
-    } else {
-      console.log("[일정저장] classKey로 일정 확정:", {
-        classKey: slot.name,
-        classId: fromKey.schedule.id,
-        classDate,
-        selectedRegion,
-      });
-    }
+    const check = validateNewBooking({
+      classKey: slot.name,
+      scheduleId: slot.scheduleId,
+      classDate: slot.classDate,
+    });
+    console.log("[일정저장] 일정 검증:", { classKey: slot.name, ...check });
     return {
-      selectedClassInfo,
-      classDate,
-      selectedRegion,
+      check,
+      scheduleId: check.ok ? check.scheduleId : slot.scheduleId,
+      classDate: check.ok ? check.classDate : "",
+      selectedRegion: check.ok ? check.center : "",
       classKey: slot.name,
     };
+  };
+
+  /** 저장 전에 서버 기준으로 일정을 다시 확인한다. */
+  const confirmScheduleOnServer = async (slot: {
+    name: string;
+    scheduleId?: number;
+    classDate?: string;
+  }) => {
+    let error = "일정을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    try {
+      const res = await fetch("/api/schedules/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classKey: slot.name, scheduleId: slot.scheduleId, classDate: slot.classDate }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) return true;
+      if (data.error) error = data.error;
+      console.warn("[일정검증] 서버 차단:", data);
+    } catch (e) {
+      console.error("[일정검증] 서버 확인 실패:", e);
+    }
+    toast({ title: "신청할 수 없는 일정", description: error, variant: "destructive" });
+    return false;
   };
 
   // 입금기한: 접수일 기준 익일 오후 2시 (KST) — 자리 홀드·시트 입금기한과 동일
@@ -3328,6 +3327,26 @@ export default function SwimmingClassPage() {
       return false;
     }
 
+    const scheduleCheck = resolveSheetScheduleFields(selectedTimeSlot).check;
+    if (!scheduleCheck.ok) {
+      toast({
+        title: "신청할 수 없는 일정",
+        description: scheduleCheck.error,
+        variant: "destructive",
+      });
+      // 관리자 기록에도 남긴다.
+      void fetch("/api/schedules/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classKey: selectedTimeSlot.name,
+          scheduleId: selectedTimeSlot.scheduleId,
+          classDate: selectedTimeSlot.classDate,
+        }),
+      }).catch(() => undefined);
+      return false;
+    }
+
     if (
       selectedTimeSlot.productType === "zero" &&
       (selectedTimeSlot.strokes?.length ?? 0) !== 1
@@ -3449,6 +3468,7 @@ export default function SwimmingClassPage() {
     });
     setSelectedProductType("zero");
     setSelectedTimeSlot({
+      ...getSlotSchedule(classKey, resolvedClassId),
       name: classKey,
       session: product.session,
       lane: UNASSIGNED_LANE,
@@ -3504,6 +3524,7 @@ export default function SwimmingClassPage() {
     setSelectedProductType("diagnosis");
     setDiagnosisStrokes([]);
     setSelectedTimeSlot({
+      ...getSlotSchedule(classKey, classId),
       name: classKey,
       session,
       lane: UNASSIGNED_LANE,
@@ -3860,6 +3881,7 @@ export default function SwimmingClassPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           classId: selectedScheduleForPayment.id, classKey: selectedTimeSlot.name,
+          classDate: selectedTimeSlot.classDate ?? toClassScheduleIsoDate(selectedScheduleForPayment),
           form: formPayload, agreed: agreeAll, contentConsent: getPaymentContentConsent(),
         }),
       });
@@ -3922,6 +3944,7 @@ export default function SwimmingClassPage() {
     });
 
     try {
+      if (!(await confirmScheduleOnServer(selectedTimeSlot))) return;
       const duplicateCheck = await checkDuplicateForSameClass({
         name: formData.name,
         phone: formData.phone,
@@ -3985,6 +4008,7 @@ export default function SwimmingClassPage() {
       const {
         selectedRegion,
         classDate,
+        scheduleId,
       } = resolveSheetScheduleFields(selectedTimeSlot);
       const trafficRecord = toTrafficRecord(trafficSource);
       const timeSlotLabel = `${selectedTimeSlot.session} (${selectedTimeSlot.time})`;
@@ -3995,6 +4019,8 @@ export default function SwimmingClassPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           className: selectedTimeSlot.name,
+          scheduleId,
+          classDate,
           pageId: notionPageId,
           timeSlot: timeSlotLabel,
           region: selectedRegion,
@@ -7551,6 +7577,7 @@ export default function SwimmingClassPage() {
                                         });
                                         setSelectedProductType(null);
                                         setSelectedTimeSlot({
+                                          ...getSlotSchedule(classKey, selectedClassIdNum),
                                           name: classKey,
                                           session: strokeSchedule.session,
                                           lane: UNASSIGNED_LANE,
@@ -7838,6 +7865,7 @@ export default function SwimmingClassPage() {
                                         });
                                         setSelectedProductType(null);
                                         setSelectedTimeSlot({
+                                          ...getSlotSchedule(classKey, selectedScheduleForPayment?.id),
                                           name: classKey,
                                           session: "1부 특강",
                                           lane: UNASSIGNED_LANE,
@@ -7955,6 +7983,7 @@ export default function SwimmingClassPage() {
                                         );
                                         setSelectedProductType(null);
                                         setSelectedTimeSlot({
+                                          ...getSlotSchedule(classKey, selectedScheduleForPayment?.id),
                                           name: classKey,
                                           session: START_TURN_SESSION,
                                           lane: UNASSIGNED_LANE,
@@ -8789,6 +8818,11 @@ export default function SwimmingClassPage() {
                           const contentConsent = getPaymentContentConsent();
                           setPaymentDate(paymentStartedAt);
 
+                          if (!(await confirmScheduleOnServer(selectedTimeSlot))) {
+                            setIsSubmitting(false);
+                            return;
+                          }
+
                           // 같은 클래스 중복 신청 방지: 구글 운영/수강자 시트의 활성 신청 기준
                           const duplicateCheck =
                             await checkDuplicateForSameClass({
@@ -8905,6 +8939,7 @@ export default function SwimmingClassPage() {
                                 const {
                                   selectedRegion,
                                   classDate,
+                                  scheduleId,
                                   classKey,
                                 } = resolveSheetScheduleFields(selectedTimeSlot);
                                 console.log(
@@ -8969,6 +9004,7 @@ export default function SwimmingClassPage() {
                                         특강지역: selectedRegion,
                                         예약상태: "예약대기",
                                         classKey,
+                                        scheduleId,
                                         contentConsent,
                                         ...toTrafficRecord(trafficSource),
                                       }),
@@ -9110,6 +9146,7 @@ export default function SwimmingClassPage() {
                                 const {
                                   selectedRegion,
                                   classDate,
+                                  scheduleId,
                                   classKey,
                                 } = resolveSheetScheduleFields(selectedTimeSlot);
                                 console.log(
@@ -9181,6 +9218,7 @@ export default function SwimmingClassPage() {
                                         특강지역: selectedRegion,
                                         예약상태: "결제대기",
                                         classKey,
+                                        scheduleId,
                                         입금기한:
                                           formatBankTransferDeadline(
                                             paymentStartedAt,

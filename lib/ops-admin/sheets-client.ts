@@ -64,9 +64,11 @@ export async function readOpsSheetValues(params: {
   sheetName: string;
   range?: string;
   force?: boolean;
+  /** true면 날짜를 일련번호로 읽는다 (표시 형식에 연도가 없을 때). */
+  rawDates?: boolean;
 }): Promise<{ values: string[][]; fetchedAt: string; cached: boolean }> {
   const range = params.range || "A:AZ";
-  const cacheKey = `${OPS_SPREADSHEET_ID}|${params.sheetName}|${range}`;
+  const cacheKey = `${OPS_SPREADSHEET_ID}|${params.sheetName}|${range}|${params.rawDates ? "raw" : ""}`;
   const cache = getCache();
   const now = Date.now();
   if (!params.force) {
@@ -86,8 +88,8 @@ export async function readOpsSheetValues(params: {
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: OPS_SPREADSHEET_ID,
     range: `'${escaped}'!${range}`,
-    valueRenderOption: "FORMATTED_VALUE",
-    dateTimeRenderOption: "FORMATTED_STRING",
+    valueRenderOption: params.rawDates ? "UNFORMATTED_VALUE" : "FORMATTED_VALUE",
+    dateTimeRenderOption: params.rawDates ? "SERIAL_NUMBER" : "FORMATTED_STRING",
   });
   const values = (res.data.values || []).map((row) =>
     row.map((cell) => (cell == null ? "" : String(cell))),

@@ -12,11 +12,12 @@ import {
   toNotionCardStatusFields,
   type CardPendingMeta,
 } from "@/lib/toss-card-order-meta";
-import { guessClassDate } from "@/lib/notion-sheet-sync";
 import {
-  buildSheetScheduleLink,
-  resolveClassScheduleFromEnrollmentKey,
-} from "@/lib/class-schedule-data";
+  normalizeScheduleDate,
+  resolveRecordedSchedule,
+  toKstIsoDate,
+} from "@/lib/class-schedule-validation";
+import { recordScheduleError } from "@/lib/schedule-error-log";
 import { resolveClassBasePaymentAmount } from "@/lib/class-payment-amount";
 import { resolveDecemberOpenBenefit } from "@/lib/december-reservation";
 import { resolveJanuaryOpenBenefit } from "@/lib/january-reservation";
@@ -84,6 +85,9 @@ export type FinalizeEnrollmentResult = {
   location?: string;
   className?: string;
   classDate?: string;
+  session?: string;
+  scheduleId?: number;
+  scheduleError?: string;
   error?: string;
   code?: string;
   recoveryHint?: {
@@ -428,56 +432,59 @@ export async function finalizeCardEnrollmentCore(
   );
   const message =
     enrollment?.form?.message?.trim() || applicant?.message || "";
+  // 주문 생성 때 서버가 검증해 Notion에 저장한 클래스가 기준이다.
+  const storedClassName = (found.selectedClass || "").trim();
+  const clientClassName = enrollment?.selectedClassName?.trim() || "";
   const selectedClassName =
-    enrollment?.selectedClassName?.trim() ||
-    found.selectedClass ||
-    "";
+    storedClassName && storedClassName !== meta.tossOrderId
+      ? storedClassName
+      : clientClassName || storedClassName;
+  if (clientClassName && clientClassName !== selectedClassName) {
+    console.warn("[카드후처리] 브라우저 클래스가 주문과 다름 — 주문 값 사용:", { orderNumber, clientClassName, selectedClassName });
+  }
   const timeSlot =
-    enrollment?.timeSlot?.trim() || found.timeSlot || "";
+    found.timeSlot || enrollment?.timeSlot?.trim() || "";
   const region =
-    enrollment?.region?.trim() || found.region || location || "";
-  // 클라이언트가「자유형 장거리 집중반」을 보내도 시트에는 영법만 저장
-  const classSheetLabel = classSheetLabelFromSelected(
-    enrollment?.classSheetLabel?.trim() || selectedClassName,
-  );
-  const sessionLabel =
-    enrollment?.sessionLabel?.trim() || sessionFromTimeSlot(timeSlot);
-  // 웹훅만 먼저 오면 enrollment가 없어 날짜/레인이 비기 쉬움 → enrollment key 정본으로 확정
-  const lane = enrollment?.lane?.trim() || "미배정";
-  const resolvedSchedule = resolveClassScheduleFromEnrollmentKey(
-    selectedClassName,
-  );
-  const classDate =
-    resolvedSchedule?.isoDate ||
-    enrollment?.classDate?.trim() ||
-    guessClassDate(region, selectedClassName) ||
-    "";
-  const sheetRegion = resolvedSchedule?.location || region;
-  const sheetLink = classDate
-    ? buildSheetScheduleLink({
-        session: sessionLabel,
-        lane,
-        isoDate: classDate,
-      })
-    : "";
-  console.log("[카드후처리] 시트 날짜/레인:", {
+    found.region || enrollment?.region?.trim() || location || "";
+  const appliedMs = Date.parse(found.paymentStartedAt || input.approvedAt || "");
+  const scheduleCheck = resolveRecordedSchedule({
+    classKey: selectedClassName,
+    scheduleId: meta.scheduleId,
+    classDate: meta.scheduleDate,
+    appliedOn: Number.isFinite(appliedMs)
+      ? toKstIsoDate(appliedMs)
+      : normalizeScheduleDate(enrollment?.sheetTimestamp),
+  });
+  // 결제는 이미 끝났으므로 행은 저장한다. 일정을 확정하지 못하면 날짜를 비우고 오류를 남긴다.
+  const classSheetLabel = scheduleCheck.ok
+    ? scheduleCheck.className
+    : classSheetLabelFromSelected(selectedClassName);
+  const sessionLabel = scheduleCheck.ok
+    ? scheduleCheck.session
+    : sessionFromTimeSlot(timeSlot);
+  const lane = scheduleCheck.ok ? scheduleCheck.lane : "미배정";
+  const classDate = scheduleCheck.ok ? scheduleCheck.classDate : "";
+  const sheetRegion = scheduleCheck.ok ? scheduleCheck.center : region;
+  const sheetLink = scheduleCheck.ok ? scheduleCheck.link : "";
+  console.log("[카드후처리] 시트 일정 확정:", {
     orderNumber,
+    scheduleId: scheduleCheck.ok ? scheduleCheck.scheduleId : null,
     classDate,
+    classSheetLabel,
+    sessionLabel,
     lane,
     sheetRegion,
     sheetLink,
-    fromEnrollmentKey: Boolean(resolvedSchedule),
-    fromEnrollment: Boolean(enrollment?.classDate?.trim()),
   });
-  if (
-    enrollment?.classDate?.trim() &&
-    resolvedSchedule &&
-    enrollment.classDate.trim() !== resolvedSchedule.isoDate
-  ) {
-    console.warn("[카드후처리] enrollment 날짜와 classKey 정본이 다름 — 정본 사용:", {
-      enrollmentDate: enrollment.classDate,
-      resolvedDate: resolvedSchedule.isoDate,
-      selectedClassName,
+  if (!scheduleCheck.ok) {
+    await recordScheduleError({
+      kind: "결제후오류",
+      source: "카드결제",
+      error: scheduleCheck,
+      orderNumber,
+      classKey: selectedClassName,
+      scheduleId: meta.scheduleId,
+      classDate: meta.scheduleDate || enrollment?.classDate,
     });
   }
   const sheetTimestamp =
@@ -598,6 +605,7 @@ export async function finalizeCardEnrollmentCore(
         특강지역: sheetRegion,
         예약상태: "결제완료",
         링크: sheetLink,
+        ...(scheduleCheck.ok ? { scheduleId: scheduleCheck.scheduleId, scheduleDate: classDate } : {}),
         유입경로: traffic["유입경로"] || "",
         video: traffic.video || "",
         source: traffic.source || "",
@@ -691,6 +699,9 @@ export async function finalizeCardEnrollmentCore(
     location: sheetRegion || region || location,
     className: selectedClassName,
     classDate,
+    session: sessionLabel,
+    scheduleId: scheduleCheck.ok ? scheduleCheck.scheduleId : undefined,
+    scheduleError: scheduleCheck.ok ? undefined : scheduleCheck.detail,
     recoveryHint: enrollSaved
       ? null
       : {

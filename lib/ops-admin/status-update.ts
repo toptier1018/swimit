@@ -3,6 +3,8 @@ import { google } from "googleapis";
 import { OPS_SHEETS, OPS_SPREADSHEET_ID } from "@/lib/ops-admin/constants";
 import { findHeaderIndex } from "@/lib/ops-admin/mapping";
 import { clearOpsSheetCache } from "@/lib/ops-admin/sheets-client";
+import { inspectStoredSchedule, validateSheetRowForPayment } from "@/lib/class-schedule-validation";
+import { recordScheduleError } from "@/lib/schedule-error-log";
 
 const ALLOWED_FIELDS = {
   confirmedStatus: "확정예약상태",
@@ -96,6 +98,33 @@ export async function updateOpsStatusByOrderNumber(params: {
     changed[headerName] = String(val);
   }
   if (!data.length) throw new Error("변경할 입력 값이 없습니다.");
+
+  const confirming = changed["확정예약상태"] === "예약확정";
+  if (confirming || changed["입금상태"] === "입금완료") {
+    const rawRes = await sheets.spreadsheets.values.get({
+      spreadsheetId: OPS_SPREADSHEET_ID,
+      range: `'${tab}'!A${rowNumber}:Z${rowNumber}`,
+      valueRenderOption: "UNFORMATTED_VALUE",
+    });
+    const rawRow = rawRes.data.values?.[0] || [];
+    const get = (name: string) => String(rawRow[findHeaderIndex(header, [name])] ?? "").trim();
+    const classDate = get("날짜");
+    const center = get("특강지역");
+    const confirmed = get("확정예약상태");
+    const onWaitlist = confirmed === "예약대기" || (!confirmed && get("예약상태") === "예약대기");
+    if (confirming && onWaitlist) {
+      // 예약대기 승격은 신규 신청과 같은 기준으로 막는다.
+      const check = validateSheetRowForPayment({ classDate, center });
+      if (!check.ok) {
+        await recordScheduleError({ kind: "차단", source: "예약대기 승격", error: check, orderNumber: order, classKey: center, classDate });
+        throw new Error(`예약대기 승격 불가 — ${check.detail}`);
+      }
+      console.log("[일정검증] 예약대기 승격 통과:", { order, ...check });
+    } else {
+      const problem = inspectStoredSchedule({ orderNumber: order, receivedAt: get("접수일시"), classDate, center });
+      if (problem) await recordScheduleError({ kind: "결제후오류", source: "운영 상태 변경", error: problem, orderNumber: order, classKey: center, classDate });
+    }
+  }
 
   console.log("[운영엔진] 상태 변경:", {
     order,

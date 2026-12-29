@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { appendAdvanceReservationToGoogleSheet } from "@/lib/google-sheets";
+import { checkNewBookingOnServer } from "@/lib/schedule-error-log";
 import {
   checkGoogleSheetDuplicateForSameClass,
   getOpsSheetEnrollmentCounts,
@@ -10,8 +11,8 @@ import { getClassSettingsFromNotion } from "@/lib/schedules";
 import {
   CLASS_SCHEDULES,
   DEFAULT_CAPACITY_BY_CLASS,
+  applyJanuary2027ClinicCapacityLimit,
   isDiagnosisEnrollmentKey,
-  toClassScheduleIsoDate,
 } from "@/lib/class-schedule-data";
 import {
   isJanuaryAdvanceReservationOpen,
@@ -24,10 +25,11 @@ import {
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
 import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
+import { isCancelledClass } from "@/lib/cancelled-classes";
 
 const inputSchema = z.object({
   classId: z.number().int(),
-  classKey: z.string().max(150),
+  classKey: z.string().max(150), classDate: z.string().max(20).optional(),
   agreed: z.literal(true),
   form: z.object({
     name: z.string().trim().min(2).max(50),
@@ -74,18 +76,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (/\[대구 1\/9\]|대구1\/9/.test(data.classKey)) {
-      console.warn("[1월사전등록] 대구 1/9 취소 일정 신청 거절:", data.classKey);
+    if (isCancelledClass(data.classKey)) {
+      console.warn("[1월사전등록] 취소 일정 신청 거절:", data.classKey);
       return NextResponse.json(
-        { error: "1월 9일 대구 일정은 취소되어 신청할 수 없습니다." },
-        { status: 400 },
-      );
-    }
-
-    if (/\[부산 1\/10\]|부산1\/10/.test(data.classKey)) {
-      console.warn("[1월사전등록] 부산 1/10 취소 일정 신청 거절:", data.classKey);
-      return NextResponse.json(
-        { error: "1월 10일 부산 일정은 취소되어 신청할 수 없습니다." },
+        { error: "취소된 수업으로 신규 신청할 수 없습니다.", code: "CLASS_CANCELLED" },
         { status: 400 },
       );
     }
@@ -97,6 +91,15 @@ export async function POST(request: NextRequest) {
         { error: diagnosisGate.error, code: diagnosisGate.code },
         { status: 400 },
       );
+    }
+
+    const checked = await checkNewBookingOnServer("사전예약", {
+      classKey: data.classKey,
+      scheduleId: data.classId,
+      classDate: data.classDate,
+    });
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.error, code: checked.code }, { status: 400 });
     }
 
     const offer = resolveJanuaryReservation(data.classId, data.classKey);
@@ -150,9 +153,8 @@ export async function POST(request: NextRequest) {
     ]);
     if (!enrollment.success) throw new Error("예약 인원을 확인하지 못했습니다.");
 
-    const capacity =
-      settings.thresholds[data.classKey] ??
-      DEFAULT_CAPACITY_BY_CLASS[data.classKey];
+    const capacity = applyJanuary2027ClinicCapacityLimit(data.classKey,
+      settings.thresholds[data.classKey] ?? DEFAULT_CAPACITY_BY_CLASS[data.classKey]);
     const isWaitlist =
       settings.waitlistClasses.includes(data.classKey) ||
       (enrollment.counts[data.classKey] || 0) >= capacity;
@@ -194,8 +196,8 @@ export async function POST(request: NextRequest) {
         클래스: confirmedOffer.stroke,
         회차: "1부",
         레인: "",
-        날짜: toClassScheduleIsoDate(offer.schedule),
-        특강지역: offer.schedule.location,
+        날짜: checked.classDate, scheduleId: checked.scheduleId, scheduleDate: checked.classDate,
+        특강지역: checked.center,
         예약상태: status,
         입금기한: "",
         contentConsent: {

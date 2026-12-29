@@ -152,7 +152,13 @@ export type GoogleSheetRowInput = {
   예약할인액?: number;
   할인후예정금액?: number;
   혜택확정일시?: string;
+  /** 신청 시 확정한 일정 ID와 수업일 (헤더명으로 기록) */
+  scheduleId?: number | string;
+  scheduleDate?: string;
 };
+
+export const SCHEDULE_ID_HEADER = "일정 ID";
+export const SCHEDULE_DATE_HEADER = "신청 수업일";
 
 /** B열(신청번호) 목록 — 중복 복구 방지 */
 export async function getSheetOrderNumbers(): Promise<
@@ -360,6 +366,56 @@ export async function appendRowToGoogleSheet(
             benefitError instanceof Error
               ? benefitError.message
               : String(benefitError),
+        });
+      }
+    }
+
+    if (appendedRow && row.scheduleId) {
+      try {
+        const headerRes = await sheets.spreadsheets.values.get({
+          spreadsheetId: env.spreadsheetId,
+          range: `'${env.sheetName}'!1:1`,
+        });
+        const headers = (headerRes.data.values?.[0] || []).map((h) => String(h || "").trim());
+        // U~AC는 고정 열이므로 그 뒤에만 추가한다.
+        while (headers.length < 29) headers.push("");
+        const updates: { range: string; values: string[][] }[] = [];
+        let added = false;
+        for (const [key, value] of [
+          [SCHEDULE_ID_HEADER, String(row.scheduleId)],
+          [SCHEDULE_DATE_HEADER, row.scheduleDate || row["날짜"]],
+        ]) {
+          let col = headers.indexOf(key);
+          if (col < 0) {
+            col = headers.push(key) - 1;
+            added = true;
+            updates.push({ range: `'${env.sheetName}'!${columnIndexToLetter(col)}1`, values: [[key]] });
+          }
+          updates.push({ range: `'${env.sheetName}'!${columnIndexToLetter(col)}${appendedRow}`, values: [[value]] });
+        }
+        if (added) {
+          const meta = await sheets.spreadsheets.get({
+            spreadsheetId: env.spreadsheetId,
+            fields: "sheets(properties(sheetId,title,gridProperties(columnCount)))",
+          });
+          const props = meta.data.sheets?.find((s) => s.properties?.title === env.sheetName)?.properties;
+          const count = props?.gridProperties?.columnCount ?? 0;
+          if (props?.sheetId != null && count < headers.length) {
+            await sheets.spreadsheets.batchUpdate({
+              spreadsheetId: env.spreadsheetId,
+              requestBody: { requests: [{ appendDimension: { sheetId: props.sheetId, dimension: "COLUMNS", length: headers.length - count } }] },
+            });
+          }
+        }
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId: env.spreadsheetId,
+          requestBody: { valueInputOption: "RAW", data: updates },
+        });
+        console.log("[Google Sheets] 일정 ID 기록 성공:", { 신청번호: row["신청번호"], 행: appendedRow, scheduleId: row.scheduleId });
+      } catch (scheduleError) {
+        console.error("[Google Sheets] 주문은 저장됐지만 일정 ID 기록 실패:", {
+          신청번호: row["신청번호"],
+          error: scheduleError instanceof Error ? scheduleError.message : String(scheduleError),
         });
       }
     }
@@ -677,7 +733,7 @@ export async function appendAdvanceReservationToGoogleSheet(
     const response = await sheets.spreadsheets.values.get({ spreadsheetId: env.spreadsheetId, range: `${range}!1:1` });
     const headers = (response.data.values?.[0] || []).map(value => String(value || ""));
     if (headers[1] !== "신청번호" || headers[15] !== "예약상태") throw new Error("예약 시트의 열 구성을 확인해 주세요.");
-    const { contentConsent, ...fields } = row;
+    const { contentConsent, scheduleId, scheduleDate, ...fields } = row;
     const entries: Record<string, string | number | boolean> = {
       ...Object.fromEntries(Object.entries(fields).filter(([key]) => ![
         "접수일시", "신청번호", "이름", "전화번호", "이메일", "성별", "거주지역", "수영경력",
@@ -689,6 +745,9 @@ export async function appendAdvanceReservationToGoogleSheet(
       "콘텐츠 활용 동의 여부": contentConsent?.agreed ?? false,
       "콘텐츠 활용 동의 일시": contentConsent?.agreedAt ?? "",
       "콘텐츠 활용 동의 약관 버전": contentConsent?.version ?? "",
+      ...(scheduleId
+        ? { [SCHEDULE_ID_HEADER]: String(scheduleId), [SCHEDULE_DATE_HEADER]: scheduleDate || row["날짜"] }
+        : {}),
     };
     // Existing U:AC columns are reserved for attribution and consent.
     const reserved = ["유입경로", "video", "source", "utm_source", "utm_medium", "utm_campaign",

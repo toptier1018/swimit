@@ -1,5 +1,7 @@
 import "server-only";
 import { google } from "googleapis";
+import { getClassScheduleLabel, toClassScheduleIsoDate } from "@/lib/class-schedule-data";
+import { findScheduleByDateAndCenter, normalizeScheduleDate } from "@/lib/class-schedule-validation";
 import {
   getBankTransferDeadlineKst,
   formatOpsSheetDateTime,
@@ -75,6 +77,7 @@ function isInvalidGardenKey(value: string): boolean {
  * 2026-10-18-1부-스타트-서울 목동 · 목동스포츠센터
  */
 function parseGardenKey(gardenKey: string): {
+  year: number;
   month: number;
   day: number;
   sessionNum: string;
@@ -88,6 +91,7 @@ function parseGardenKey(gardenKey: string): {
     );
   if (!m) return null;
   return {
+    year: Number(m[1]),
     month: Number(m[2]),
     day: Number(m[3]),
     sessionNum: m[4],
@@ -96,13 +100,12 @@ function parseGardenKey(gardenKey: string): {
   };
 }
 
-function parseSheetDate(raw: string): { month: number; day: number } | null {
-  const s = String(raw || "").trim();
-  const a = s.match(/(\d{4})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})/);
-  if (a) return { month: Number(a[2]), day: Number(a[3]) };
-  const b = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-  if (b) return { month: Number(b[1]), day: Number(b[2]) };
-  return null;
+/** 연도가 없는 날짜는 다른 해 수업과 섞일 수 있어 집계하지 않는다. */
+function parseSheetDate(raw: string): { year: number; month: number; day: number } | null {
+  const iso = normalizeScheduleDate(raw);
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-").map(Number);
+  return { year, month, day };
 }
 
 function resolveRegionCode(
@@ -180,6 +183,7 @@ export function opsRowToEnrollmentKey(input: {
   className?: string;
   actualClass?: string;
 }): string | null {
+  let year = 0;
   let month = 0;
   let day = 0;
   let sessionNum = "";
@@ -189,6 +193,7 @@ export function opsRowToEnrollmentKey(input: {
   if (input.gardenKey && !isInvalidGardenKey(input.gardenKey)) {
     const parsed = parseGardenKey(input.gardenKey);
     if (parsed) {
+      year = parsed.year;
       month = parsed.month;
       day = parsed.day;
       sessionNum = parsed.sessionNum;
@@ -200,6 +205,7 @@ export function opsRowToEnrollmentKey(input: {
   if (!month || !day) {
     const d = parseSheetDate(input.date || "");
     if (!d) return null;
+    year = d.year;
     month = d.month;
     day = d.day;
   }
@@ -217,7 +223,11 @@ export function opsRowToEnrollmentKey(input: {
     regionText = String(input.region || "").trim();
   }
 
-  const regionCode = resolveRegionCode(regionText, month, day);
+  const registered = findScheduleByDateAndCenter(
+    toClassScheduleIsoDate({ year, month, dateNum: day }),
+    regionText,
+  );
+  const regionCode = registered?.locationCode || resolveRegionCode(regionText, month, day);
   if (!regionCode) {
     console.warn("[운영시트카운트] 지역 코드 해석 실패:", {
       regionText,
@@ -249,11 +259,12 @@ export function opsRowToEnrollmentKey(input: {
     sessionNum = "1부";
   }
 
-  const dateLabel = `${month}/${day}`;
+  // 같은 지역·월·일이라도 연도가 다르면 다른 키가 된다.
+  const label = getClassScheduleLabel({ locationCode: regionCode, year, month, dateNum: day });
   if (suffix.kind === "diagnosis") {
-    return `[${regionCode} ${dateLabel}] ${sessionNum} 진단`;
+    return `[${label}] ${sessionNum} 진단`;
   }
-  return `[${regionCode} ${dateLabel}] ${sessionNum} 특강 ${suffix.stroke}`;
+  return `[${label}] ${sessionNum} 특강 ${suffix.stroke}`;
 }
 
 /** 입금기한 문자열 → epoch ms (시각 포함, KST 해석) */

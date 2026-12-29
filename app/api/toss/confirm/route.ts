@@ -7,6 +7,8 @@ import {
   parseCardPendingStatus,
   toNotionCardStatusFields,
 } from "@/lib/toss-card-order-meta";
+import { validateNewBooking } from "@/lib/class-schedule-validation";
+import { isTossPaymentAlreadyDone, recordScheduleError } from "@/lib/schedule-error-log";
 
 const DONE_STATUSES = new Set(["DONE"]);
 
@@ -108,6 +110,23 @@ export async function POST(req: NextRequest) {
           serverAmount: amountToConfirm,
           orderId,
         });
+      }
+
+      // 승인 전 일정 재확인. 이미 승인된 결제는 후처리에서 오류로 기록한다.
+      if (pendingMeta.status !== "CARD_DONE") {
+        const scheduleInput = {
+          classKey: notionFields.selectedClass,
+          scheduleId: pendingMeta.scheduleId,
+          classDate: pendingMeta.scheduleDate,
+        };
+        const schedule = validateNewBooking(scheduleInput);
+        if (!schedule.ok && !(await isTossPaymentAlreadyDone(paymentKey, orderId))) {
+          await recordScheduleError({ kind: "차단", source: "카드결제 승인", error: schedule, orderNumber: orderId, ...scheduleInput });
+          return NextResponse.json(
+            { success: false, error: schedule.error, code: schedule.code },
+            { status: 400 },
+          );
+        }
       }
 
       // 이미 결제완료로 표시된 경우: Confirm 재호출은 멱등키로 안전, 후처리 힌트 제공

@@ -23,6 +23,8 @@ import {
 } from "@/lib/advance-reservation-window";
 import { sendReservationConfirmationAlimtalk } from "@/lib/nhn-reservation-confirm-alimtalk";
 import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
+import { normalizeScheduleDate, validateSheetRowForPayment } from "@/lib/class-schedule-validation";
+import { isTossPaymentAlreadyDone, recordScheduleError } from "@/lib/schedule-error-log";
 
 const ADVANCE_BENEFIT_AMOUNT = 5000;
 const TOSS_ORDER_HEADER = "토스주문번호";
@@ -372,14 +374,9 @@ async function loadAdvanceRows(): Promise<{
 function resolveRowYearMonth(
   row: Pick<SheetRowRef, "date" | "className">,
 ): { year: number; month: number } | null {
-  const date = String(row.date || "").trim();
-  const iso = date.match(/^(\d{4})-(\d{2})/);
+  const iso = normalizeScheduleDate(row.date);
   if (iso) {
-    return { year: Number(iso[1]), month: Number(iso[2]) };
-  }
-  const korean = date.match(/(\d{4})\s*년\s*(\d{1,2})\s*월/);
-  if (korean) {
-    return { year: Number(korean[1]), month: Number(korean[2]) };
+    return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) };
   }
 
   const resolved = resolveClassScheduleFromEnrollmentKey(row.className);
@@ -389,16 +386,7 @@ function resolveRowYearMonth(
       month: resolved.schedule.month,
     };
   }
-
-  // [부산 11/8] — 연도 없음 → month만 (year=0). 필터에서 대상 연·월과 month 비교
-  const label = String(row.className || "").match(
-    /\[\s*[^\]]*?(?:(\d{4})\s*[./-]\s*)?(\d{1,2})\s*[./]\s*(\d{1,2})\s*\]/,
-  );
-  if (label) {
-    const year = label[1] ? Number(label[1]) : 0;
-    const month = Number(label[2]);
-    if (month >= 1 && month <= 12) return { year, month };
-  }
+  // 연도를 알 수 없는 행은 대상 월로 추측하지 않는다.
   return null;
 }
 
@@ -409,7 +397,6 @@ function isTargetScheduleRow(
 ): boolean {
   const ym = resolveRowYearMonth(row);
   if (!ym) return false;
-  if (ym.year === 0) return ym.month === targetMonth;
   return ym.year === targetYear && ym.month === targetMonth;
 }
 
@@ -643,6 +630,14 @@ export async function createAdvanceReservationTossOrder(input: {
       };
     }
 
+    if (!normalizeScheduleDate(row.date)) {
+      const invalid = validateSheetRowForPayment({ classDate: row.date, center: row.region });
+      if (!invalid.ok) {
+        await recordScheduleError({ kind: "차단", source: "사전예약 결제", error: invalid, orderNumber, classKey: `${row.region} ${row.className}`, classDate: row.date });
+        return { success: false, error: invalid.error, code: invalid.code };
+      }
+    }
+
     if (!isTargetScheduleRow(row, target.year, target.month)) {
       console.warn("[사전예약결제] 주문 생성 — 대상 월 아님:", {
         orderNumber,
@@ -696,6 +691,13 @@ export async function createAdvanceReservationTossOrder(input: {
         code: "ALREADY_PAID",
       };
     }
+
+    const schedule = validateSheetRowForPayment({ classDate: row.date, center: row.region });
+    if (!schedule.ok) {
+      await recordScheduleError({ kind: "차단", source: "사전예약 결제", error: schedule, orderNumber, classKey: `${row.region} ${row.className}`, classDate: row.date });
+      return { success: false, error: schedule.error, code: schedule.code };
+    }
+    console.log("[일정검증] 사전예약 결제 통과:", { orderNumber, ...schedule });
 
     const diagnosisGate = assertDiagnosisNewBookingAllowed(row.className);
     if (!diagnosisGate.ok) {
@@ -857,6 +859,20 @@ export async function confirmAdvanceReservationPayment(input: {
       };
     }
 
+    const schedule = validateSheetRowForPayment({ classDate: row.date, center: row.region });
+    if (!schedule.ok) {
+      const alreadyPaid = await isTossPaymentAlreadyDone(paymentKey, tossOrderId, secretKey);
+      await recordScheduleError({
+        kind: alreadyPaid ? "결제후오류" : "차단",
+        source: "사전예약 결제 승인",
+        error: schedule,
+        orderNumber: row.orderNumber,
+        classKey: `${row.region} ${row.className}`,
+        classDate: row.date,
+      });
+      if (!alreadyPaid) return { success: false, error: schedule.error, code: schedule.code };
+    }
+
     const diagnosisConfirmGate = assertDiagnosisNewBookingAllowed(row.className);
     if (!diagnosisConfirmGate.ok) {
       console.warn("[사전예약결제] 진단 신규 종료 — 승인 거절:", {
@@ -1008,15 +1024,15 @@ export async function confirmAdvanceReservationPayment(input: {
       className: row.className,
       phoneTail: row.phoneDigits.slice(-4),
     });
-    const alimtalk = await sendReservationConfirmationAlimtalk({
+    const alimtalk = !schedule.ok ? { success: false as const, error: `일정 오류로 발송 보류: ${schedule.detail}` } : await sendReservationConfirmationAlimtalk({
       orderId: row.orderNumber,
       customerName: row.name,
       phone: row.phoneDigits,
-      center: row.region,
-      region: row.region,
+      center: schedule.center,
+      region: schedule.center,
       className: row.className,
       actualClassName: row.className,
-      classDate: row.date,
+      classDate: schedule.classDate,
       session: row.session,
       selectedClass: "",
     });

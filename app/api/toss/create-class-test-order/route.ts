@@ -1,3 +1,4 @@
+import { isCancelledClass } from "@/lib/cancelled-classes";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { resolveClassPaymentAmount } from "@/lib/class-payment-amount";
@@ -9,6 +10,7 @@ import {
   parseContentConsent,
 } from "@/lib/resistance-content-consent";
 import { assertDiagnosisNewBookingAllowed } from "@/lib/diagnosis-cutoff";
+import { checkNewBookingOnServer } from "@/lib/schedule-error-log";
 
 /**
  * 특강 카드결제 주문 생성
@@ -24,7 +26,6 @@ export async function POST(req: NextRequest) {
     const pageId = typeof body.pageId === "string" ? body.pageId.trim() : "";
     const timeSlot =
       typeof body.timeSlot === "string" ? body.timeSlot.trim() : "";
-    const region = typeof body.region === "string" ? body.region.trim() : "";
     const paymentStartedAt =
       typeof body.paymentStartedAt === "string"
         ? body.paymentStartedAt
@@ -52,6 +53,22 @@ export async function POST(req: NextRequest) {
           success: false,
           error: "className, pageId는 필수입니다.",
         },
+        { status: 400 },
+      );
+    }
+
+    if (isCancelledClass(className)) {
+      return NextResponse.json({ success: false, error: "취소된 수업으로 신규 신청할 수 없습니다.", code: "CLASS_CANCELLED" }, { status: 400 });
+    }
+
+    const schedule = await checkNewBookingOnServer("카드결제", {
+      classKey: className,
+      scheduleId: body.scheduleId,
+      classDate: body.classDate,
+    });
+    if (!schedule.ok) {
+      return NextResponse.json(
+        { success: false, error: schedule.error, code: schedule.code },
         { status: 400 },
       );
     }
@@ -117,6 +134,8 @@ export async function POST(req: NextRequest) {
       contentConsent: contentConsent?.agreed,
       contentConsentAt: contentConsent?.agreedAt,
       contentConsentVersion: contentConsent?.version,
+      scheduleId: String(schedule.scheduleId),
+      scheduleDate: schedule.classDate,
     };
     const statusFields = toNotionCardStatusFields(pendingMeta);
 
@@ -126,7 +145,7 @@ export async function POST(req: NextRequest) {
       orderNumber,
       selectedClass: className,
       timeSlot: timeSlot || className,
-      region: region || "정보 없음",
+      region: schedule.center,
       paymentStartedAt,
       traffic,
     });

@@ -5,6 +5,7 @@ import {
   isStartTurnEnrollmentKey,
   matchesSpecialClassOption,
   resolveClassScheduleFromEnrollmentKey,
+  toClassScheduleIsoDate,
 } from "./class-schedule-data";
 
 /** 정식 오픈(결제 가능) 시작 — 2026-10-13 00:00 KST */
@@ -166,7 +167,7 @@ export function resolveNovemberReservation(
   if (
     now >=
     Date.parse(
-      `2026-11-${String(schedule.dateNum).padStart(2, "0")}T${startHour}:00:00+09:00`,
+      `${toClassScheduleIsoDate(schedule)}T${startHour}:00:00+09:00`,
     )
   ) {
     return null;

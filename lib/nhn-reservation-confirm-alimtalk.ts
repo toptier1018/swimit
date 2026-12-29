@@ -1,6 +1,11 @@
 import "server-only";
 
-import { resolveClassScheduleFromEnrollmentKey } from "@/lib/class-schedule-data";
+import { parseEnrollmentKeyLabel } from "@/lib/class-schedule-data";
+import {
+  findScheduleByDateAndCenter,
+  normalizeScheduleDate,
+  resolveRecordedSchedule,
+} from "@/lib/class-schedule-validation";
 import {
   getNhnBankConfirmTemplateCode,
   NhnBankConfirmTemplateError,
@@ -75,21 +80,25 @@ function resolveCenter(input: {
   center?: string;
   region?: string;
   selectedClass?: string;
+  classDate?: string;
 }): string {
   const direct = String(input.center || "").trim();
   const region = String(input.region || "").trim();
   const selectedClass = String(input.selectedClass || "").trim();
+  const classDate = normalizeScheduleDate(input.classDate);
 
-  // 1) 일정 enrollment key → 스케줄 location (은평 힐스 vs 삼정 구분에 필수)
-  if (selectedClass) {
-    const resolved = resolveClassScheduleFromEnrollmentKey(selectedClass);
-    const scheduleLocation = String(resolved?.schedule?.location || "").trim();
-    if (scheduleLocation) {
+  // 1) 저장된 날짜·센터가 등록 일정과 일치하면 그대로 사용 (시트와 동일)
+  if (classDate && findScheduleByDateAndCenter(classDate, direct)) return direct;
+
+  // 일정 enrollment key → 스케줄 location (은평 힐스 vs 삼정 구분에 필수)
+  if (parseEnrollmentKeyLabel(selectedClass)) {
+    const resolved = resolveRecordedSchedule({ classKey: selectedClass, classDate });
+    if (resolved.ok) {
       console.log("[카드 예약확정] 센터 매핑(일정키)", {
         selectedClass,
-        scheduleLocation,
+        scheduleLocation: resolved.center,
       });
-      return scheduleLocation;
+      return resolved.center;
     }
   }
 
@@ -130,7 +139,7 @@ function resolveCenter(input: {
   if (region.includes("송파")) return CENTER_BY_LABEL["송파"] || region;
 
   const label = selectedClass.match(/^\[([^\]]+)\]/)?.[1]?.trim() || "";
-  const regionCode = label.replace(/\s+\d{1,2}\/\d{1,2}$/, "").trim();
+  const regionCode = label.replace(/\s+(?:\d{4}\/)?\d{1,2}\/\d{1,2}$/, "").trim();
   if (regionCode.includes("샤크베이")) return CENTER_BY_LABEL["샤크베이"];
   if (regionCode.includes("송파")) return CENTER_BY_LABEL["송파"];
   if (regionCode.includes("대구")) return CENTER_BY_LABEL["대구"];
@@ -167,6 +176,8 @@ export function resolveConfirmationClassName(input: {
   if (selectedClass === "스타트" || selectedClass.includes("스타트")) {
     return "스타트";
   }
+  // 훈련반은 시트·계좌이체 알림톡과 같은 「훈련」으로 통일
+  if (/특강\s*훈련$/.test(selectedClass)) return "훈련";
   const fromKey = selectedClass.match(/(자유형|평영|접영|배영)/)?.[1];
   if (fromKey) return fromKey;
 
@@ -174,6 +185,7 @@ export function resolveConfirmationClassName(input: {
   if (!applied) return "";
   if (/(?:저항\s*)?진단/.test(applied)) return "진단";
   if (applied === "스타트" || applied.includes("스타트")) return "스타트";
+  if (/특강\s*훈련$/.test(applied)) return "훈련";
   return applied.match(/(자유형|평영|접영|배영)/)?.[1] || applied;
 }
 
@@ -213,6 +225,7 @@ export async function sendReservationConfirmationAlimtalk(
       center: input.center,
       region: input.region,
       selectedClass: input.selectedClass,
+      classDate: input.classDate,
     });
     center = placeLabel;
 

@@ -4,6 +4,12 @@ import { randomUUID } from "crypto";
 import { google } from "googleapis";
 import { formatAlimtalkClassDateLabel } from "@/lib/reservation-confirm-alimtalk";
 import {
+  inspectStoredSchedule,
+  normalizeScheduleDate,
+  type ScheduleError,
+} from "@/lib/class-schedule-validation";
+import { recordScheduleError } from "@/lib/schedule-error-log";
+import {
   getNhnBankConfirmTemplateCode,
   NhnBankConfirmTemplateError,
 } from "@/lib/nhn-bank-confirm-templates";
@@ -140,6 +146,7 @@ export type OpsBankConfirmRow = {
   session: string;
   dateRaw: string;
   classDateLabel: string;
+  scheduleError: ScheduleError | null;
   center: string;
   className: string;
   confirmedStatus: string;
@@ -230,7 +237,23 @@ async function readOpsRow(
     console.warn("[NHN입금확정] T셀 메모 조회 실패", noteErr);
   }
 
-  const classDateLabel = formatBankConfirmClassDate(dateRaw);
+  // 표시 형식과 무관하게 원본 값으로 신청일·수업일을 검사한다.
+  const rawRes = await sheets.spreadsheets.values.get({
+    spreadsheetId: env.spreadsheetId,
+    range: `'${sheetName}'!A${rowNumber}:N${rowNumber}`,
+    valueRenderOption: "UNFORMATTED_VALUE",
+  });
+  const rawRow = rawRes.data.values?.[0] || [];
+  const rawDate = rawRow[13] ?? dateRaw;
+  const scheduleError = inspectStoredSchedule({
+    orderNumber: reservationId,
+    receivedAt: rawRow[0],
+    classDate: rawDate,
+    center,
+  });
+  const classDateLabel = scheduleError
+    ? ""
+    : formatBankConfirmClassDate(normalizeScheduleDate(rawDate) || dateRaw);
 
   console.log("[NHN입금확정] 클래스명 선택", {
     sheetName,
@@ -250,6 +273,7 @@ async function readOpsRow(
     session,
     dateRaw,
     classDateLabel,
+    scheduleError,
     center,
     className,
     confirmedStatus,
@@ -686,6 +710,39 @@ async function processBankTransferConfirmationInner(input: {
       t: "",
     });
     const err = "고객명 또는 전화번호가 비어 있습니다.";
+    try {
+      await setOpsTCellNote(sheetName, rowNumber, err);
+    } catch (noteErr) {
+      console.warn("[NHN입금확정] 실패 메모 기록 실패", noteErr);
+    }
+    return resultOkSent({
+      ok: false,
+      sent: false,
+      rowNumber,
+      sheetName,
+      reservationId: row.reservationId,
+      reservationConfirmed: true,
+      error: err,
+      nhnSendFailed: false,
+    });
+  }
+
+  if (row.scheduleError) {
+    // 입금 기록은 유지하고 알림톡만 보류한다. T열을 비워 두어 수정 후 다시 보낼 수 있다.
+    const err = `일정 오류: ${row.scheduleError.detail}`;
+    await recordScheduleError({
+      kind: "결제후오류",
+      source: "계좌이체 확정",
+      error: row.scheduleError,
+      orderNumber: row.reservationId,
+      classKey: `${row.center} ${row.className}`,
+      classDate: row.dateRaw,
+    });
+    await updateOpsCells(sheetName, rowNumber, {
+      r: BANK_CONFIRM_DONE_VALUE,
+      s: BANK_CONFIRM_PAYMENT_DONE,
+      t: "",
+    });
     try {
       await setOpsTCellNote(sheetName, rowNumber, err);
     } catch (noteErr) {

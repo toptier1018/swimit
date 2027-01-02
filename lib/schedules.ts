@@ -250,7 +250,7 @@ function getActiveEnrollmentKeys(): string[] {
 
   return Object.keys(DEFAULT_CAPACITY_BY_CLASS)
     .filter((key) => {
-      // 정원 0 = 모집 중단 (예: 동탄 10/25 평영, 은평 1/16 평영)
+      // 정원 0 = 모집 중단 (예: 동탄 10/25 평영)
       if ((DEFAULT_CAPACITY_BY_CLASS[key] ?? 0) <= 0) return false;
       const parsed = parseEnrollmentKey(key);
       return parsed ? activeLabels.has(parsed.label) : false;
@@ -326,6 +326,19 @@ export async function getSchedules(): Promise<ScheduleItem[]> {
             isDecemberAdvanceReservationOpen(event)
           ? "예약 가능"
           : "결제 가능";
+
+    if (
+      /은평/.test(event.location) &&
+      parsed.className === "평영" &&
+      toIsoDate(event) === "2027-01-16"
+    ) {
+      console.log("[모집재개] 은평 1/16 평영 일정 노출:", {
+        applied,
+        capacity,
+        remaining,
+        status,
+      });
+    }
 
     schedules.push({
       date: toIsoDate(event),

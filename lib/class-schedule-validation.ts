@@ -195,6 +195,9 @@ export function validateNewBooking(input: ScheduleInput & { now?: Date | number 
     console.warn("[일정검증] 모집 마감 클래스 신규 신청 차단:", classKey);
     return fail("CLASS_CANCELLED", `모집 마감 클래스: ${classKey}`);
   }
+  if (/은평/.test(classKey) && /1\/16/.test(classKey) && /평영/.test(classKey)) {
+    console.log("[모집재개] 은평 1/16 평영 신규 신청 검증:", classKey);
+  }
   const byKey = findByKey<ClassScheduleItem>(CLASS_SCHEDULES, classKey);
   let schedule = byKey.length === 1 ? byKey[0] : undefined;
 

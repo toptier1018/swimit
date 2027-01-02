@@ -145,6 +145,7 @@ import {
   DIAGNOSIS_NEW_BOOKING_BLOCKED_MESSAGE,
 } from "@/lib/diagnosis-cutoff";
 import { validateNewBooking } from "@/lib/class-schedule-validation";
+import { isCancelledClass } from "@/lib/cancelled-classes";
 
 type ClassItem = ClassScheduleItem;
 const classes: ClassItem[] = CLASS_SCHEDULES;
@@ -1762,6 +1763,15 @@ const getClassAvailabilityBadge = (
   remaining: number;
   tone: AvailabilityTone;
 } => {
+  if (isCancelledClass(className)) {
+    return {
+      label: "모집 마감",
+      isWaitlist: false,
+      remaining: 0,
+      tone: "critical",
+    };
+  }
+
   if (FORCE_ALL_WAITLIST || manualWaitlist.has(className)) {
     return {
       label: "예약대기",
@@ -2237,7 +2247,7 @@ export default function SwimmingClassPage() {
       "대구 1/9": "일정 취소 (모집 중단)",
       "부산 1/10": "일정 취소 (모집 중단)",
       "은평 1/16":
-        "특강+스타트 17:00~19:00 · 자유형·평영·접영 (진단 제외) · 사전등록 할인",
+        "특강 17:00~19:00 · 자유형·접영 (평영 모집 마감, 진단 제외) · 사전등록 할인",
       "송파 1/23":
         "특강+훈련반+저항진단소 17:15~19:15 · 자유형·평영·접영 (12/19와 동일 시간·영법) · 사전등록 할인",
       "목동 1/24": "특강+훈련반+저항진단소 14:00~16:00 · 사전등록 할인",
@@ -3451,6 +3461,14 @@ export default function SwimmingClassPage() {
       product.session,
       stroke,
     );
+    if (isCancelledClass(classKey)) {
+      console.warn("[모집마감] 영법 선택 차단:", { stroke, classKey });
+      toast({
+        title: "모집 마감",
+        description: "이 영법은 신규 신청을 받지 않습니다.",
+      });
+      return;
+    }
     const strokeInfo = getAvailableStrokesForClass(resolvedClassId).strokes.find(
       (s) => s.stroke === stroke,
     );
@@ -7379,12 +7397,14 @@ export default function SwimmingClassPage() {
                                       );
                                       const availabilityBadge =
                                         getAvailabilityBadge(classKey);
+                                      const isClosed = isCancelledClass(classKey);
                                       const isSelected =
                                         selectedTimeSlot?.name === classKey;
                                       return (
                                         <button
                                           key={stroke}
                                           type="button"
+                                          disabled={isClosed}
                                           onClick={() =>
                                             applyZeroStrokeSelection(
                                               stroke,
@@ -7392,7 +7412,9 @@ export default function SwimmingClassPage() {
                                             )
                                           }
                                           className={`relative flex min-h-[140px] flex-col justify-between rounded-xl border p-4 text-left transition-all ${
-                                            isSelected
+                                            isClosed
+                                              ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-70"
+                                              : isSelected
                                               ? "border-primary border-2 bg-primary/5 ring-2 ring-primary/10"
                                               : "border-gray-200 bg-white hover:border-primary/50 hover:shadow-sm"
                                           }`}

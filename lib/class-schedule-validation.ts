@@ -14,6 +14,7 @@ import {
   type ArchivedClassSchedule,
   type ClassScheduleItem,
 } from "@/lib/class-schedule-data";
+import { isCancelledClass } from "@/lib/cancelled-classes";
 
 export type ScheduleErrorCode =
   | "SCHEDULE_NOT_FOUND"
@@ -21,7 +22,8 @@ export type ScheduleErrorCode =
   | "SCHEDULE_DATE_MISMATCH"
   | "SCHEDULE_IN_PAST"
   | "SCHEDULE_INVALID_CLASS"
-  | "SCHEDULE_INVALID_DATE";
+  | "SCHEDULE_INVALID_DATE"
+  | "CLASS_CANCELLED";
 
 export type ScheduleError = {
   ok: false;
@@ -54,6 +56,7 @@ const CUSTOMER_MESSAGES: Record<ScheduleErrorCode, string> = {
   SCHEDULE_IN_PAST: "이미 지난 수업은 신청할 수 없습니다.",
   SCHEDULE_INVALID_CLASS: "이 일정에서 신청할 수 없는 클래스입니다. 새로고침 후 다시 선택해 주세요.",
   SCHEDULE_INVALID_DATE: "수업 날짜를 확인할 수 없습니다. 고객센터(@스윔잇)로 문의해 주세요.",
+  CLASS_CANCELLED: "이 수업은 신규 신청이 마감되었습니다.",
 };
 
 export function scheduleError(code: ScheduleErrorCode, detail: string): ScheduleError {
@@ -188,6 +191,10 @@ export type ScheduleInput = {
 /** 신규 신청·결제 전 검증. 등록된 일정과 일치하고 신청일 이후여야 통과한다. */
 export function validateNewBooking(input: ScheduleInput & { now?: Date | number }): ScheduleCheck {
   const classKey = String(input.classKey || "").trim();
+  if (isCancelledClass(classKey)) {
+    console.warn("[일정검증] 모집 마감 클래스 신규 신청 차단:", classKey);
+    return fail("CLASS_CANCELLED", `모집 마감 클래스: ${classKey}`);
+  }
   const byKey = findByKey<ClassScheduleItem>(CLASS_SCHEDULES, classKey);
   let schedule = byKey.length === 1 ? byKey[0] : undefined;
 

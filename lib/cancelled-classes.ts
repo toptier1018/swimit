@@ -4,6 +4,7 @@ export function isCancelledClass(classKey: string): boolean {
   const cancelled =
     /동탄12\/27/.test(key) ||
     (/은평1\/16/.test(key) && /스타트/.test(key)) ||
+    (/은평1\/16/.test(key) && /평영/.test(key)) ||
     /대구1\/9/.test(key) ||
     /부산1\/10/.test(key);
   if (cancelled) {

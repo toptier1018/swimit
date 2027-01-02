@@ -2880,6 +2880,15 @@ export default function SwimmingClassPage() {
     scheduleId?: number;
     classDate?: string;
   }) => {
+    if (isCancelledClass(slot.name)) {
+      console.warn("[모집마감] 신청 전 차단:", slot.name);
+      toast({
+        title: "모집 마감",
+        description: "이 수업은 신규 신청이 마감되었습니다.",
+        variant: "destructive",
+      });
+      return false;
+    }
     let error = "일정을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     try {
       const res = await fetch("/api/schedules/validate", {
@@ -7561,6 +7570,7 @@ export default function SwimmingClassPage() {
                                     selectedScheduleForPayment?.specialClass?.classes.find(
                                       (option) => option.key === stroke,
                                     );
+                                  const isClosed = isCancelledClass(classKey);
                                   const isSelected =
                                     selectedTimeSlot?.name === classKey;
 
@@ -7568,7 +7578,20 @@ export default function SwimmingClassPage() {
                                     <button
                                       key={stroke}
                                       type="button"
+                                      disabled={isClosed}
                                       onClick={() => {
+                                        if (isClosed) {
+                                          console.warn("[모집마감] 영법 선택 차단:", {
+                                            stroke,
+                                            classKey,
+                                          });
+                                          toast({
+                                            title: "모집 마감",
+                                            description:
+                                              "이 영법은 신규 신청을 받지 않습니다.",
+                                          });
+                                          return;
+                                        }
                                         const regionInfo = classes.find(
                                           (c) =>
                                             String(c.id) === selectedClass,
@@ -7614,7 +7637,9 @@ export default function SwimmingClassPage() {
                                         scrollToApplicantInfo();
                                       }}
                                       className={`relative flex min-h-[140px] flex-col justify-between rounded-xl border p-4 text-left transition-all ${
-                                        isSelected
+                                        isClosed
+                                          ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-70"
+                                          : isSelected
                                           ? "border-primary border-2 bg-primary/5 ring-2 ring-primary/10"
                                           : "border-gray-200 bg-white hover:border-primary/50 hover:shadow-sm"
                                       }`}
